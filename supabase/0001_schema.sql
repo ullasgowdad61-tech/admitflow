@@ -576,12 +576,9 @@ create policy "settings_update_admin" on public.app_settings
 --
 -- *** PATH RULE THE FRONTEND MUST FOLLOW ***
 -- Uploads must use the path "<student-uuid>/<application-id>/<type>-<ts>-<file>".
--- NOTE (open item, 2026-12-10): src/lib/db.ts uploadDocumentFile currently
--- uploads to "<application-id>/..." — the first segment there is the
--- application id, NOT the student id, so those uploads will be DENIED by
--- the policy below until the upload path is changed to start with the
--- student id. The bucket policy is written as specified; fix the upload
--- path in db.ts, not the policy.
+-- Verified 2026-12-10: src/lib/db.ts uploadDocumentFile already follows
+-- this rule — both callers pass the signed-in user's id (auth.uid()) as
+-- the first path segment, so uploads pass the policy below.
 --
 -- Officers/admins and document review:
 -- storage RLS cannot check "is this officer assigned to this application",
