@@ -55,7 +55,14 @@ async function fetchProfile(userId: string): Promise<Profile | null> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [booting, setBooting] = useState(true)
+  const [profilePending, setProfilePending] = useState(0)
+  // Loading stays true while a profile is being fetched after ANY auth
+  // change — not just the first page load. Previously the auth listener set
+  // the user without holding loading, so for ~2s after sign-in the role was
+  // still null and ProtectedRoute flashed "Access denied — role (unknown)"
+  // before the profile arrived.
+  const loading = booting || profilePending > 0
 
   const refreshProfile = useCallback(async () => {
     if (!user) return
@@ -65,23 +72,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
-      setLoading(false)
+      setBooting(false)
       return
     }
     const client = requireSupabase()
     let cancelled = false
+    const load = async (u: User | null) => {
+      setUser(u)
+      if (!u) {
+        setProfile(null)
+        return
+      }
+      setProfilePending((n) => n + 1)
+      try {
+        const p = await fetchProfile(u.id)
+        if (!cancelled) setProfile(p)
+      } finally {
+        if (!cancelled) setProfilePending((n) => n - 1)
+      }
+    }
     client.auth.getSession().then(async ({ data }) => {
       if (cancelled) return
-      const u = data.session?.user ?? null
-      setUser(u)
-      if (u) setProfile(await fetchProfile(u.id))
-      setLoading(false)
+      await load(data.session?.user ?? null)
+      if (!cancelled) setBooting(false)
     })
-    const { data: listener } = client.auth.onAuthStateChange(async (_event, session) => {
-      const u = session?.user ?? null
-      setUser(u)
-      if (u) setProfile(await fetchProfile(u.id))
-      else setProfile(null)
+    const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+      void load(session?.user ?? null)
     })
     return () => {
       cancelled = true
@@ -111,11 +127,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password,
         options: { data: { full_name: fullName, phone } },
       })
-      if (error) return { error: error.message, needsConfirmation: false }
+      if (error) {
+        const msg = error.message ?? ''
+        if (/already registered/i.test(msg)) {
+          return {
+            error: 'An account with this email already exists. Please sign in instead.',
+            needsConfirmation: false,
+          }
+        }
+        return { error: msg, needsConfirmation: false }
+      }
+      // Supabase returns the existing user with an empty identities list
+      // when the email is already registered (to avoid leaking accounts).
+      // Treat that as a duplicate instead of a successful signup.
+      if (data.user && data.user.identities && data.user.identities.length === 0) {
+        return {
+          error: 'An account with this email already exists. Please sign in instead.',
+          needsConfirmation: false,
+        }
+      }
       // The profiles row is created by the database trigger
       // (supabase/0002_auth_profile_trigger.sql) from auth.users metadata.
-      // If the trigger is not installed, fall back to an explicit insert.
-      if (data.user) {
+      // Only upsert from the browser when the signup returned a session
+      // (email confirmation off). With confirmation on there is no session
+      // yet, so the upsert runs as anon and fails with a raw "permission
+      // denied for table profiles" error — the trigger covers that case.
+      if (data.user && data.session) {
         const { error: profileError } = await client.from('profiles').upsert({
           id: data.user.id,
           email,

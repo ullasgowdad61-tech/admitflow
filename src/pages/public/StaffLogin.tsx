@@ -64,7 +64,10 @@ export default function StaffLogin() {
         setJustSignedIn(false)
         setError('We could not load your staff profile. Please try signing in again.')
       }
-    }, 2500)
+    // Safety net only: the role normally arrives well before this fires
+    // (AuthContext holds loading until the profile is fetched). 8000ms so a
+    // slow profile fetch is never pre-empted.
+    }, 8000)
     return () => clearTimeout(t)
   }, [justSignedIn, user, role, navigate, signOut])
 

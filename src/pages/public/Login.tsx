@@ -40,12 +40,15 @@ export default function Login() {
       )
       return
     }
+    // Safety net only: the role normally arrives well before this fires
+    // (AuthContext holds loading until the profile is fetched). 8000ms so a
+    // slow profile fetch is never pre-empted by a default /student redirect.
     const t = setTimeout(() => {
       const r = roleRef.current
       navigate(r === 'officer' ? '/officer' : r === 'admin' ? '/admin' : '/student', {
         replace: true,
       })
-    }, 2500)
+    }, 8000)
     return () => clearTimeout(t)
   }, [justSignedIn, user, role, navigate])
 
