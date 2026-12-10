@@ -48,7 +48,7 @@ import {
   inputCls,
 } from '../../components/ui'
 
-const STEPS = ['Personal Details', 'Academic Details', 'Programme', 'Documents', 'Review & Submit']
+const STEPS = ['Personal Details', 'Contact Details', 'Academic Details', 'Programme', 'Documents', 'Review', 'Submit']
 
 const QUALIFICATIONS = ['Class 12', 'Diploma', 'Bachelor\u2019s', 'Master\u2019s']
 
@@ -165,6 +165,8 @@ export default function ApplicationForm() {
       if (!personal.fullName.trim()) errs.push('Full name is required.')
       if (!personal.dob) errs.push('Date of birth is required.')
       if (!personal.gender) errs.push('Please select a gender.')
+    }
+    if (s === 2) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personal.email))
         errs.push('Enter a valid email address.')
       if (!/^[6-9]\d{9}$/.test(personal.mobile.replace(/\s/g, '')))
@@ -174,7 +176,7 @@ export default function ApplicationForm() {
       if (!personal.city.trim()) errs.push('City is required.')
       if (!/^\d{6}$/.test(personal.pin)) errs.push('PIN code must be exactly 6 digits.')
     }
-    if (s === 2) {
+    if (s === 3) {
       if (!academic.qualification) errs.push('Please select your previous qualification.')
       if (!academic.institution.trim()) errs.push('Institution name is required.')
       if (!academic.board.trim()) errs.push('Board / university is required.')
@@ -189,7 +191,7 @@ export default function ApplicationForm() {
         else if (obtained > max) errs.push('Marks obtained cannot exceed maximum marks.')
       }
     }
-    if (s === 3) {
+    if (s === 4) {
       if (!programId) errs.push('Please select a programme.')
     }
     return errs
@@ -198,7 +200,7 @@ export default function ApplicationForm() {
   const goNext = () => {
     const errs = validateStep(step)
     setStepErrors(errs)
-    if (errs.length === 0) setStep(Math.min(step + 1, 5))
+    if (errs.length === 0) setStep(Math.min(step + 1, 7))
   }
 
   const goToStep = (s: number) => {
@@ -367,7 +369,7 @@ export default function ApplicationForm() {
     <div>
       <PageHeader
         title="Application Form"
-        subtitle={`Application ${app.applicationNumber} · ${app.status === 'draft' ? 'Draft — complete all 5 steps to submit' : STATUS_LABELS[app.status]}`}
+        subtitle={`Application ${app.applicationNumber} · ${app.status === 'draft' ? 'Draft — complete all 7 steps to submit' : STATUS_LABELS[app.status]}`}
         actions={<StatusBadge status={app.status} />}
       />
 
@@ -476,6 +478,15 @@ export default function ApplicationForm() {
                     <option value="Prefer not to say">Prefer not to say</option>
                   </select>
                 </Field>
+              </div>
+            </div>
+          )}
+
+          {/* ---------- STEP 2: Contact ---------- */}
+          {step === 2 && (
+            <div className="space-y-4">
+              <h2 className="text-lg font-bold text-navy">Step 2 — Contact Details</h2>
+              <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Email" required>
                   <input
                     type="email"
@@ -541,10 +552,10 @@ export default function ApplicationForm() {
             </div>
           )}
 
-          {/* ---------- STEP 2: Academic ---------- */}
-          {step === 2 && (
+          {/* ---------- STEP 3: Academic ---------- */}
+          {step === 3 && (
             <div className="space-y-4">
-              <h2 className="text-lg font-bold text-navy">Step 2 — Academic Details</h2>
+              <h2 className="text-lg font-bold text-navy">Step 3 — Academic Details</h2>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Previous qualification" required>
                   <select
@@ -625,10 +636,10 @@ export default function ApplicationForm() {
             </div>
           )}
 
-          {/* ---------- STEP 3: Programme ---------- */}
-          {step === 3 && (
+          {/* ---------- STEP 4: Programme ---------- */}
+          {step === 4 && (
             <div className="space-y-4">
-              <h2 className="text-lg font-bold text-navy">Step 3 — Programme Selection</h2>
+              <h2 className="text-lg font-bold text-navy">Step 4 — Programme Selection</h2>
               <Field label="Choose a programme" required>
                 <select
                   value={programId}
@@ -693,7 +704,7 @@ export default function ApplicationForm() {
                   {eligible === null ? (
                     <p className="mt-3 flex items-start gap-2 rounded-xl bg-white px-3.5 py-2.5 text-sm text-gray-600 ring-1 ring-orange-100">
                       <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-deep" />
-                      Enter your marks in Step 2 to see the preliminary eligibility check for this
+                      Enter your marks in Step 3 to see the preliminary eligibility check for this
                       programme.
                     </p>
                   ) : eligible ? (
@@ -718,10 +729,10 @@ export default function ApplicationForm() {
             </div>
           )}
 
-          {/* ---------- STEP 4: Documents ---------- */}
-          {step === 4 && (
+          {/* ---------- STEP 5: Documents ---------- */}
+          {step === 5 && (
             <div className="space-y-4">
-              <h2 className="text-lg font-bold text-navy">Step 4 — Document Upload</h2>
+              <h2 className="text-lg font-bold text-navy">Step 5 — Document Upload</h2>
               <div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-semibold text-navy">
@@ -803,10 +814,10 @@ export default function ApplicationForm() {
             </div>
           )}
 
-          {/* ---------- STEP 5: Review & Submit ---------- */}
-          {step === 5 && (
+          {/* ---------- STEP 6: Review ---------- */}
+          {step === 6 && (
             <div className="space-y-5">
-              <h2 className="text-lg font-bold text-navy">Step 5 — Review &amp; Submit</h2>
+              <h2 className="text-lg font-bold text-navy">Step 6 — Review</h2>
               <p className="text-sm text-gray-600">
                 Check everything below. Use the Edit buttons to go back and fix any step before
                 submitting.
@@ -823,6 +834,17 @@ export default function ApplicationForm() {
                   <ReviewRow label="Full name" value={personal.fullName} />
                   <ReviewRow label="Date of birth" value={personal.dob} />
                   <ReviewRow label="Gender" value={personal.gender} />
+                </dl>
+              </section>
+
+              <section className="rounded-2xl bg-warm p-4 ring-1 ring-orange-100">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-bold text-navy">Contact Details</h3>
+                  <Button variant="ghost" onClick={() => goToStep(2)} className="px-3 py-1 text-xs">
+                    Edit
+                  </Button>
+                </div>
+                <dl className="mt-2 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
                   <ReviewRow label="Email" value={personal.email} />
                   <ReviewRow label="Mobile" value={personal.mobile} />
                   <ReviewRow label="Address" value={personal.address} />
@@ -835,7 +857,7 @@ export default function ApplicationForm() {
               <section className="rounded-2xl bg-warm p-4 ring-1 ring-orange-100">
                 <div className="flex items-center justify-between">
                   <h3 className="font-bold text-navy">Academic Details</h3>
-                  <Button variant="ghost" onClick={() => goToStep(2)} className="px-3 py-1 text-xs">
+                  <Button variant="ghost" onClick={() => goToStep(3)} className="px-3 py-1 text-xs">
                     Edit
                   </Button>
                 </div>
@@ -852,7 +874,7 @@ export default function ApplicationForm() {
               <section className="rounded-2xl bg-warm p-4 ring-1 ring-orange-100">
                 <div className="flex items-center justify-between">
                   <h3 className="font-bold text-navy">Programme</h3>
-                  <Button variant="ghost" onClick={() => goToStep(3)} className="px-3 py-1 text-xs">
+                  <Button variant="ghost" onClick={() => goToStep(4)} className="px-3 py-1 text-xs">
                     Edit
                   </Button>
                 </div>
@@ -868,7 +890,7 @@ export default function ApplicationForm() {
                   <h3 className="font-bold text-navy">
                     Documents — {docsPresent} of {requiredDocs.length} required uploaded
                   </h3>
-                  <Button variant="ghost" onClick={() => goToStep(4)} className="px-3 py-1 text-xs">
+                  <Button variant="ghost" onClick={() => goToStep(5)} className="px-3 py-1 text-xs">
                     Edit
                   </Button>
                 </div>
@@ -891,6 +913,28 @@ export default function ApplicationForm() {
                   })}
                 </ul>
               </section>
+
+              <p className="rounded-xl bg-warm px-3.5 py-2.5 text-sm text-gray-600 ring-1 ring-orange-100">
+                When everything above looks right, continue to Step 7 to confirm and submit your
+                application.
+              </p>
+            </div>
+          )}
+
+          {/* ---------- STEP 7: Submit ---------- */}
+          {step === 7 && (
+            <div className="space-y-5">
+              <h2 className="text-lg font-bold text-navy">Step 7 — Submit</h2>
+              <p className="text-sm text-gray-600">
+                You reviewed your application in Step 6. Submitting application{' '}
+                <span className="font-bold text-navy">{app.applicationNumber}</span> for{' '}
+                <span className="font-bold text-navy">
+                  {selectedProgramme?.name ?? app.programName}
+                </span>{' '}
+                — the application fee of {formatINR(APPLICATION_FEE)} is non-refundable. After
+                submission you can no longer edit the form — only re-upload documents if the
+                admission office asks for corrections.
+              </p>
 
               {submitErrors.length > 0 && (
                 <div role="alert" className="rounded-xl bg-red-50 px-4 py-3">
@@ -958,7 +1002,7 @@ export default function ApplicationForm() {
               <Save className="h-4 w-4" /> {saving ? 'Saving…' : 'Save Draft'}
             </Button>
           )}
-          {step < 5 && (
+          {step < 7 && (
             <Button onClick={goNext}>
               Continue <ArrowRight className="h-4 w-4" />
             </Button>

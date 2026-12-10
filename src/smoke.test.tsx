@@ -152,6 +152,13 @@ describe('Admitra AI answers only from verified data', () => {
   it('explains how to apply', () => {
     expect(answerAdmitra('How do I apply?')).toContain('Register as a student')
   })
+  it('describes the 7-step application form', () => {
+    const answer = answerAdmitra('How do I apply?')
+    expect(answer).toContain('Step 1 personal details, Step 2 contact details, Step 3 academic details')
+    expect(answer).toContain('Pick your programme (Step 4)')
+    expect(answer).toContain('Upload your documents (Step 5)')
+    expect(answer).toContain('Review everything (Step 6), confirm, and submit (Step 7)')
+  })
 })
 
 describe('application validation', () => {

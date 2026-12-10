@@ -82,8 +82,8 @@ export default function NewApplication() {
             <div>
               <h2 className="text-lg font-bold text-navy">Begin a fresh application</h2>
               <p className="mt-1 max-w-xl text-sm text-gray-600">
-                A 5-step form: personal details, academic details, programme selection, document
-                upload, then review &amp; submit. You can save a draft at any step and resume it
+                A 7-step form: personal details, contact details, academic details, programme
+                selection, document upload, then review and submit. You can save a draft at any step and resume it
                 later from this page.
               </p>
               {!backendConfigured && (
