@@ -1,0 +1,103 @@
+{
+  "runAt": "2026-12-10T07:25:56.119Z",
+  "freshEmail": "e2e-1796887455634@admitflowtest.com",
+  "appNumber": "ADM2026-3478",
+  "appUrl": "https://admitflow-gamma.vercel.app/student/apply/3783c526-9b3d-4595-9d97-f0289ef733be",
+  "results": [
+    {
+      "id": "TC01",
+      "scenario": "Register with valid student details",
+      "status": "FAIL",
+      "actual": "Registration of e2e-1796887455634@admitflowtest.com rejected with error: \"email rate limit exceeded\"",
+      "date": "2026-12-10",
+      "note": "If this is \"permission denied for table profiles\", the sign-up profiles upsert (AuthContext signUp) is failing — see TC02."
+    },
+    {
+      "id": "TC02",
+      "scenario": "Register using an existing email",
+      "status": "FAIL",
+      "actual": "Duplicate registration produced error: \"permission denied for table profiles\" — this is NOT a duplicate-email message; it is a raw database permission error surfacing to the user.",
+      "date": "2026-12-10",
+      "note": "Supabase signUp with an existing email returns no error (anti-enumeration), so the app proceeds to its profiles upsert, which fails as anon. The rejection is incidental, not duplicate detection."
+    },
+    {
+      "id": "TC03",
+      "scenario": "Login with valid credentials (demo student)",
+      "status": "PASS",
+      "actual": "Student dashboard loads after login (waited for profile/role fetch). URL: https://admitflow-gamma.vercel.app/student",
+      "date": "2026-12-10",
+      "note": "Round 1 showed \"Access denied — role (unknown)\" 2.5s after login; this re-check waits longer and reloads to distinguish a slow role fetch from a permanent denial."
+    },
+    {
+      "id": "TC03-DIAG",
+      "scenario": "Student profile row visible via REST (diagnostic)",
+      "status": "PASS",
+      "actual": "GET /profiles?id=eq.<own id> as demo student → HTTP 200, body: [{\"id\":\"45a5e66d-2929-455f-bd94-1d638576f6b1\",\"email\":\"student@admitflow.demo\",\"role\":\"student\"}]",
+      "date": "2026-12-10",
+      "note": "If the row is present with role=student, the app-side role fetch works and round 1 was a timing race; if [] or an error, the profile row/grant is the problem."
+    },
+    {
+      "id": "TC05",
+      "scenario": "Access protected dashboard without login",
+      "status": "PASS",
+      "actual": "/student → https://admitflow-gamma.vercel.app/login; /admin → https://admitflow-gamma.vercel.app/staff-login; /officer → https://admitflow-gamma.vercel.app/staff-login. Logged-out users are sent to a login page and see no dashboard content.",
+      "date": "2026-12-10",
+      "note": "Round 1 marked this FAIL only because /admin redirects to /staff-login (the staff login page) rather than /login — that is correct behaviour, not a failure."
+    },
+    {
+      "id": "TC09",
+      "scenario": "Submit application with missing required fields",
+      "status": "PASS",
+      "actual": "Prefilled on a fresh application — name: \"student@admitflow.demo\", dob: \"\", gender: \"\". After clearing all three and clicking Continue, 3/3 errors shown: Full name is required | Date of birth is required | Please select a gender; still on Step 1: true.",
+      "date": "2026-12-10",
+      "note": "Round 1 showed only 2/3 errors because the name field was pre-filled from the student profile; clearing it first tests validation properly."
+    },
+    {
+      "id": "TC10",
+      "scenario": "Save an incomplete application as a draft",
+      "status": "PASS",
+      "actual": "“Draft saved” shown; draft ADM2026-3478 is listed on /student/apply.",
+      "date": "2026-12-10",
+      "note": "Application: ADM2026-3478; URL: https://admitflow-gamma.vercel.app/student/apply/3783c526-9b3d-4595-9d97-f0289ef733be"
+    },
+    {
+      "id": "TC12",
+      "scenario": "Upload an unsupported file type (.txt)",
+      "status": "PASS",
+      "actual": "Rejected with message: \"Only JPG, PNG or PDF files are allowed.\"",
+      "date": "2026-12-10",
+      "note": "File inputs on Step 5: 6 (expected 6 document types). Programme select options (9): Select a programme | B.Tech — AI & Machine Learning (UG, 4 years) — ₹1,63,500/year | B.Tech — Computer Science & Engineering (UG, 4 years) — ₹1,63,500/year | B.Tech — Electronics & Communication (UG, 4 years) — ₹1,63,500/year | B.Tech — Mechanical Engineering (UG, 4 years) — ₹1,63,500/year | BCA — C"
+    },
+    {
+      "id": "TC11",
+      "scenario": "Upload a valid PDF document",
+      "status": "PASS",
+      "actual": "Uploaded the test PDF to 5/5 required document slots (Photograph, Signature, Identity Proof, Marks Card, Transfer Certificate). File name visible: true.",
+      "date": "2026-12-10",
+      "note": "Page excerpt: AdmitFlow Student Portal Dashboard New Application Eligibility Checker Track Application Notifications Admitra AI My Profile student@admitflow.demo · student Sign out Student Portal REVA University · Admissions 2026–27 Application Form Application AD"
+    },
+    {
+      "id": "TC13",
+      "scenario": "Submit a complete application",
+      "status": "PASS",
+      "actual": "Application submitted; reference number shown: ADM2026-3478; confirmation dialog appeared: true.",
+      "date": "2026-12-10",
+      "note": "Step 7 text mentioned fee/payment: true; application number: ADM2026-3478; URL: https://admitflow-gamma.vercel.app/student/apply/3783c526-9b3d-4595-9d97-f0289ef733be"
+    },
+    {
+      "id": "TC14",
+      "scenario": "Student attempts to access another student's application",
+      "status": "PASS",
+      "actual": "REST list as demo student returned 2 application row(s), 0 belonging to another student. Own application ADM2026-3478 IS visible (expected). Direct fetch of a foreign/random id → HTTP 200, body: [].",
+      "date": "2026-12-10",
+      "note": "List HTTP 200; rows: ADM2026-7072, ADM2026-3478"
+    },
+    {
+      "id": "TC15",
+      "scenario": "Officer updates an application status",
+      "status": "FAIL",
+      "actual": "Officer login did not reach /officer; URL: https://admitflow-gamma.vercel.app/student",
+      "date": "2026-12-10"
+    }
+  ]
+}

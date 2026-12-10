@@ -1,0 +1,28 @@
+{
+  "runAt": "2026-12-10T07:28:00.432Z",
+  "appNumber": "ADM2026-3478",
+  "results": [
+    {
+      "id": "TC15-ASSIGN",
+      "scenario": "Admin assigns application to officer (precondition)",
+      "status": "PASS",
+      "actual": "Admin assigned the demo officer to ADM2026-3478 (notice shown).",
+      "date": "2026-12-10",
+      "note": "Officer options were: Select an officer… | officer@admitflow.demo (officer@admitflow.demo)"
+    },
+    {
+      "id": "TC15",
+      "scenario": "Officer updates an application status",
+      "status": "PASS",
+      "actual": "Officer clicked \"Mark verified\" on ADM2026-3478; notice: \"Application status changed to Verified.\"",
+      "date": "2026-12-10"
+    },
+    {
+      "id": "TC15-STUDENT-VIEW",
+      "scenario": "Updated status visible to the student",
+      "status": "PASS",
+      "actual": "On /student/track, ADM2026-3478 now shows Verified.",
+      "date": "2026-12-10"
+    }
+  ]
+}

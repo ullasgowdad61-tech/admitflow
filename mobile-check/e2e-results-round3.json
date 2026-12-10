@@ -1,0 +1,22 @@
+{
+  "runAt": "2026-12-10T07:26:38.734Z",
+  "freshEmail": "e2e-1796887575950@admitflowtest.com",
+  "appNumber": "ADM2026-3478",
+  "results": [
+    {
+      "id": "TC01",
+      "scenario": "Register with valid student details",
+      "status": "FAIL",
+      "actual": "Registration of e2e-1796887575950@admitflowtest.com rejected with error: \"email rate limit exceeded\"",
+      "date": "2026-12-10",
+      "note": "\"permission denied for table profiles\" would mean the sign-up profiles upsert fails as anon (same root cause as TC02). \"email rate limit exceeded\" would mean Supabase is still rate-limiting sign-ups."
+    },
+    {
+      "id": "TC15",
+      "scenario": "Officer updates an application status",
+      "status": "FAIL",
+      "actual": "ADM2026-3478 not found in the officer review queue. Queue text: AdmitFlow Admission Officer Portal Dashboard Application Review Document Verification Review History officer@admitflow.demo · officer Sign out Admission Officer Portal REVA University · Admissions 2026–27 Application Review Review applications assigned to officers. Access is limited by the backend t",
+      "date": "2026-12-10"
+    }
+  ]
+}
