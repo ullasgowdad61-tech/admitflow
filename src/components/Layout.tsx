@@ -16,7 +16,7 @@ const PUBLIC_LINKS = [
   { to: '/contact', label: 'Contact Us' },
 ]
 
-function Logo({ compact = false }: { compact?: boolean }) {
+function Logo() {
   return (
     <Link to="/" className="flex items-center gap-2.5">
       <img
@@ -28,11 +28,6 @@ function Logo({ compact = false }: { compact?: boolean }) {
         <span className="block text-lg font-extrabold tracking-tight text-navy">
           Admit<span className="text-brand">Flow</span>
         </span>
-        {!compact && (
-          <span className="block text-[11px] font-medium text-gray-500">
-            {UNIVERSITY.name} · Admissions {new Date().getFullYear()}
-          </span>
-        )}
       </span>
     </Link>
   )
