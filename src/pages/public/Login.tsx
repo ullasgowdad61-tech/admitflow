@@ -130,6 +130,11 @@ export default function Login() {
             </Button>
           </form>
           <p className="mt-4 text-center text-sm text-gray-600">
+            <Link to="/reset-password" className="font-semibold text-brand-deep underline">
+              Forgot password?
+            </Link>
+          </p>
+          <p className="mt-2 text-center text-sm text-gray-600">
             New here?{' '}
             <Link to="/register" className="font-semibold text-brand-deep underline">
               Create a student account

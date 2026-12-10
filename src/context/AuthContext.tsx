@@ -19,6 +19,8 @@ interface AuthState {
   backendConfigured: boolean
   /** Email/password sign-in. Throws BackendNotConfiguredError when Supabase is not set up. */
   signIn: (email: string, password: string) => Promise<{ error: string | null }>
+  /** Sends a password-reset email. The link returns the user to /reset-password. */
+  resetPassword: (email: string) => Promise<{ error: string | null }>
   /** Student self-registration. Staff accounts are created by an administrator. */
   signUp: (
     email: string,
@@ -93,6 +95,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: error ? error.message : null }
   }, [])
 
+  const resetPassword = useCallback(async (email: string) => {
+    const client = requireSupabase()
+    const { error } = await client.auth.resetPasswordForEmail(email, {
+      redirectTo: 'https://admitflow-gamma.vercel.app/reset-password',
+    })
+    return { error: error ? error.message : null }
+  }, [])
+
   const signUp = useCallback(
     async (email: string, password: string, fullName: string, phone: string) => {
       const client = requireSupabase()
@@ -136,10 +146,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       backendConfigured: isSupabaseConfigured,
       signIn,
       signUp,
+      resetPassword,
       signOut,
       refreshProfile,
     }),
-    [user, profile, loading, signIn, signUp, signOut, refreshProfile],
+    [user, profile, loading, signIn, signUp, resetPassword, signOut, refreshProfile],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
