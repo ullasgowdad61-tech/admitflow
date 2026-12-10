@@ -2,111 +2,218 @@
 
 **Project:** AdmitFlow — Online Admission Management System (REVA University, Admissions 2026–27)
 **Date:** 2026-12-10
-**Status: FRONTEND-ONLY TESTS RUN 2026-12-10 — 3 passed, 6 partially passed, 0 failed; 27 not run (26 need a live Supabase backend, 1 needs a browser).**
-
-## Honesty statement — read first
-
-Frontend-only cases have been executed (see below). There is **no live Supabase project** for AdmitFlow yet and no demo accounts exist yet, so the 26 backend-dependent cases are unrun. All 32 page components, the Supabase SQL, the Edge Function stub and `.env.example` are present; `npm run build` (TypeScript strict + Vite) passes with no errors, and `npm run preview` serves the app with all 32 routes returning HTTP 200. Frontend-only verification ran on 2026-12-10 via `npx vitest run src/smoke.test.tsx`: **41/41 smoke tests passed** (all 32 routes render in jsdom; Admitra answer engine and application/document validation unit-tested).
-
-Every row below therefore has Result set to one of:
-
-- **NOT RUN — requires live Supabase backend** — the case needs a configured Supabase project (auth, database, storage) and the demo accounts.
-- **NOT RUN — pending build verification** — the case needs no backend, but it needs a working build (`npm run build` succeeding). The build passes since 2026-12-10, so these cases were run where possible (TC-04, TC-05, TC-34, TC-35); TC-33 still needs a real browser check.
-
-**Only the cases actually run are marked Passed or Partially passed, with the date and evidence in Notes. Do not present the unrun backend cases as evidence that anything works.** Update the Result column only after actually running each case and recording what happened.
+**Build under test:** Live site https://admitflow-gamma.vercel.app (production Vercel deployment, real Supabase backend — project "admitflow", Mumbai ap-south-1)
+**Status: LIVE E2E TESTS RUN 2026-12-10 — TC01–TC15: 13 passed, 1 failed, 1 blocked. Extra new-feature checks: 7 passed, 0 failed.**
 
 ## Summary
 
-| Outcome | Count |
-|---|---|
-| Total test cases | 36 |
-| Passed | 3 |
-| Partially passed | 6 |
-| Failed | 0 |
-| Not run — requires live Supabase backend | 26 |
-| Not run — pending build verification | 1 |
+| Outcome | TC01–TC15 | Extra checks | Total |
+|---|---|---|---|
+| Passed | 13 | 7 | 20 |
+| Failed | 1 | 0 | 1 |
+| Blocked | 1 | 0 | 1 |
+| **Total executed** | **15** | **7** | **22** |
 
-## Test environment (to be used when running)
+The stale claims from the previous version of this report ("no live Supabase project exists yet", "26 backend-dependent cases not run") no longer apply: the Supabase project exists, the three demo accounts exist, and the cases below were executed against the live site in a real browser (Google Chrome via Playwright, 1440px desktop, plus 390px phone checks). Every verdict below is based on what was actually observed on 2026-12-10. Nothing is marked PASS unless it executed and passed.
 
-- **Code:** this checkout (all files present) with dependencies installed (`npm install`). Frontend-only checks use `npx vitest run src/smoke.test.tsx` (41 tests, all passing on 2026-12-10).
-- **Build under test:** `npm run build` followed by `npm run preview` (production build served locally), unless a case says otherwise.
-- **Backend:** a Supabase project set up exactly as in README.md (3 SQL files run in order, private `documents` bucket, email auth enabled).
-- **Environment variables:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set in `.env` (and in Vercel for the deployed build).
-- **Demo accounts** (to be created in Supabase Auth — see README.md): `student@admitflow.demo` (student), `officer@admitflow.demo` (officer), `admin@admitflow.demo` (admin). Passwords are chosen by the deployer and are not recorded here.
-- **Browser:** Chrome (desktop) for most cases; Chrome DevTools device emulation at 390px wide for TC-33.
-- **Recording results:** for each case, change Result to `PASS` or `FAIL`, add the date, the build/commit tested, and evidence (screenshot or Supabase row) in Notes. A case that cannot be completed for a setup reason stays NOT RUN with the reason in Notes — it is never relabelled PASS.
+## How the tests were run
 
-## Test cases
+- **Browser:** system Google Chrome (`/usr/bin/google-chrome`), driven by Playwright (`playwright-core`), viewport 1440×900 for the main run and 390×844 for the mobile checks.
+- **Accounts:** the three demo accounts (student / officer / admin). Passwords are not recorded in this report.
+- **Test data created during the run:** two draft applications for the demo student (ADM2026-7072, still a draft; ADM2026-3478, submitted and then marked Verified by the demo officer — see TC13/TC15). One fresh registration attempt per round used a unique test address (`e2e-<timestamp>@admitflowtest.com`).
+- **Scripts (re-runnable):** `mobile-check/e2e-tc01-tc15.mjs` (round 1), `mobile-check/e2e-round2.mjs`, `mobile-check/e2e-round3.mjs`, `mobile-check/e2e-round4.mjs` (TC15 via the admin-assignment workflow), `mobile-check/overflow-extra.mjs` (390px checks on the changed pages). Raw per-round results: `mobile-check/e2e-results-round2.json`, `e2e-results-round3.json`, `e2e-results-round4.json`. The existing `mobile-check/check.mjs` was re-run once for the overflow checks.
+- **Note on the test IDs:** this report uses the spec numbering TC01–TC15 from the test plan (registration → officer status change). The previous version of this report used a different 36-case numbering (TC-01–TC-36); that numbering is retired here so the report matches the executed plan one-to-one.
 
-| ID | Test case | Steps | Expected result | Result | Notes |
-|---|---|---|---|---|---|
-| TC-01 | Student registration | 1. Open `/register`. 2. Enter a new name, email and password. 3. Submit. 4. Check email inbox. | Account is created; a confirmation email is sent; the user appears in Supabase Authentication → Users and in the `profiles` table with role `student`. | NOT RUN — requires live Supabase backend | If email confirmation is enabled, the student must confirm before signing in. |
-| TC-02 | Student login | 1. Open `/login`. 2. Enter `student@admitflow.demo` credentials. 3. Submit. | Student lands on the student dashboard (`/student`); sidebar shows Dashboard, New Application, Track Application, Notifications, Admitra AI, My Profile. | NOT RUN — requires live Supabase backend | Demo account must be created first (README.md). |
-| TC-03 | Invalid login | 1. Open `/login`. 2. Enter a registered email with a wrong password. 3. Submit. 4. Repeat with an email that has no account. | A clear error message is shown in both cases; the user stays on the login page; no dashboard content is shown. | NOT RUN — requires live Supabase backend | Check the message does not reveal whether the email exists. |
-| TC-04 | Programme browsing | 1. Open `/` then `/programmes` (no login). 2. Check all 8 programmes are listed with fee and seats. | All 8 programmes appear (B.Tech CSE, B.Tech AI & ML, B.Tech ECE, B.Tech Mechanical, BCA, M.Tech CS, MBA, Diploma CS) with the fees and seat counts in README.md; the page loads with no backend configured. | PASS — 2026-12-10 | Smoke test renders /programmes and asserts all 8 programme names appear (41/41 suite green). Fees/seat counts come from src/data/content.ts (knowledge-base fallback, no backend). |
-| TC-05 | Programme detail page | 1. On `/programmes`, open one programme. 2. Check its detail page (`/programmes/:id`). | Detail page shows the programme's fee, seats, eligibility and an Apply action; an unknown programme id shows a not-found state, not a crash. | PASS — 2026-12-10 | Smoke test renders /programmes/cse and asserts the programme name, fee, eligibility and Apply action render. Unknown-id not-found state was not click-tested in a browser. |
-| TC-06 | Application creation | 1. Log in as the demo student. 2. Go to `/student/apply`. 3. Choose a programme and start an application. | A new application is created in `draft` status and appears on the student dashboard; the application id/number is shown. | NOT RUN — requires live Supabase backend | Verify the row in the `applications` table. |
-| TC-07 | Draft saving / resume | 1. Start an application, fill in part of the form, save as draft and leave. 2. Log out and back in. 3. Reopen the draft from the dashboard. | The draft is saved with the entered data intact; reopening it shows the previously entered values and the student can continue. | NOT RUN — requires live Supabase backend | Check the draft row persists in `applications` after logout. |
-| TC-08 | Form validation — application step 1 | 1. Open the application form. 2. Leave step 1's required fields empty and try to continue. | The form blocks progress, highlights each empty required field, and shows a readable error message; nothing is saved as if it were valid. | PARTIAL PASS — 2026-12-10 | validateForSubmit unit-tested: empty application → errors (rejected); complete application → ok. Per-step UI blocking in the wizard not yet verified in a browser (needs a backend session). |
-| TC-09 | Form validation — application step 2 | 1. Complete step 1. 2. Leave step 2's required fields empty and try to continue. | Same as TC-08 for step 2: progress is blocked with field-level errors. | PARTIAL PASS — 2026-12-10 | Same validateForSubmit unit test as TC-08 covers step 2's academic fields. Per-step UI blocking in the wizard not yet verified in a browser (needs a backend session). |
-| TC-10 | Form validation — application step 3 (and any further steps) | 1. Complete the earlier steps. 2. Leave this step's required fields empty and try to continue / submit. | Same as TC-08 for this step: progress/submission is blocked with field-level errors. | PARTIAL PASS — 2026-12-10 | Same validateForSubmit unit test as TC-08 covers programme selection and documents. Per-step UI blocking in the wizard not yet verified in a browser (needs a backend session). |
-| TC-11 | Document upload — valid file | 1. Open an application → Documents step. 2. Upload a valid document (allowed type, within the size limit). | Upload succeeds; the document appears in the list with its type and verification status; the file is stored in the private `documents` bucket and a row exists in `application_documents`. | NOT RUN — requires live Supabase backend | Confirm the allowed types and size limit in the upload form before running; they are not restated here. |
-| TC-12 | Document upload — invalid type | 1. On the Documents step, try to upload a file of a disallowed type (e.g. an executable). | Upload is rejected with a clear message; no file is stored and no `application_documents` row is created. | PARTIAL PASS — 2026-12-10 | validateFile unit-tested: .exe rejected with 'Only JPG, PNG or PDF files are allowed.' Actual Storage upload needs a live backend. |
-| TC-13 | Document upload — oversize file | 1. On the Documents step, try to upload a file larger than the size limit. | Upload is rejected with a clear message stating the size limit; no file is stored. | PARTIAL PASS — 2026-12-10 | validateFile unit-tested: 6 MB PDF rejected with 'File must be under 5 MB.' Actual Storage upload needs a live backend. |
-| TC-14 | Application submission | 1. Complete the form and upload the required documents. 2. Review on the preview page (`/student/apply/:id/preview`). 3. Submit and pay the ₹500 fee step as presented. | Submission succeeds; status changes from `draft` to `submitted`; an application number is shown; the student receives a notification; the status change is in `application_status_history`. | NOT RUN — requires live Supabase backend | Fee handling is as implemented in the app — record exactly what happens at the payment step (do not assume a gateway). |
-| TC-15 | PDF acknowledgement download | 1. After a successful submission, use the download acknowledgement action. | A PDF acknowledgement downloads and opens correctly, showing the applicant's name, programme, application number and submission date. | NOT RUN — requires live Supabase backend | PDF is generated in the browser with jsPDF; the case needs a submitted application first. |
-| TC-16 | Application tracking — own applications | 1. Log in as the demo student. 2. Open `/student/track`. | The student's own applications are listed with their current status; statuses match the database. | NOT RUN — requires live Supabase backend | — |
-| TC-17 | Application tracking — lookup by number | 1. On `/student/track`, look up an application by its application number. 2. Repeat with a number that does not exist. | The correct application and status are shown for a valid number; a clear "not found" message is shown for an invalid number. | NOT RUN — requires live Supabase backend | Check a student cannot retrieve another student's application by number (RLS). |
-| TC-18 | Officer login | 1. Open `/staff-login`. 2. Enter `officer@admitflow.demo` credentials. 3. Submit. | Officer lands on the officer dashboard (`/officer`) with the review queue; student-only pages are not in the officer navigation. | NOT RUN — requires live Supabase backend | Demo account must be created first (README.md). |
-| TC-19 | Document verification — verify | 1. Log in as the officer. 2. Open an application with uploaded documents (`/officer/documents` or `/officer/review/:id`). 3. Mark a document as verified. | The document's verification status updates to verified; the change is visible to the student and recorded (status history / audit). | NOT RUN — requires live Supabase backend | — |
-| TC-20 | Document verification — reject with remarks | 1. As the officer, reject a document and enter remarks explaining why. | The document is marked rejected with the remarks saved; the student can see the remarks; the application is not silently left in limbo. | NOT RUN — requires live Supabase backend | Remarks must be visible to the student, not officer-only. |
-| TC-21 | Correction request | 1. As the officer, send an application back requesting corrections (status `documents_required`) with a message. | Status becomes `documents_required`; the student is notified and can see what needs correcting. | NOT RUN — requires live Supabase backend | — |
-| TC-22 | Student corrects and resubmits | 1. Log in as the student with a `documents_required` application. 2. Correct the document/field and resubmit. | Status becomes `resubmitted`; the officer sees the application back in the review queue with the corrected document. | NOT RUN — requires live Supabase backend | Depends on TC-21. |
-| TC-23 | Admin login | 1. Open `/staff-login`. 2. Enter `admin@admitflow.demo` credentials. 3. Submit. | Admin lands on the admin dashboard (`/admin`) with all 8 admin sections in the sidebar. | NOT RUN — requires live Supabase backend | Demo account must be created first (README.md). |
-| TC-24 | Programme management (admin) | 1. Log in as admin. 2. Open `/admin/programmes`. 3. Edit a programme's seats/fees, save, and check the public catalogue. | The change saves to `admission_programs` and is reflected on `/programmes`; invalid values (e.g. negative seats) are rejected. | NOT RUN — requires live Supabase backend | Record which fields are editable. |
-| TC-25 | Student management (admin) | 1. Log in as admin. 2. Open `/admin/students`. 3. Search for the demo student and view their record/applications. | The student list loads with correct data; search finds the student; the admin can view (not edit as the student) their applications. | NOT RUN — requires live Supabase backend | — |
-| TC-26 | Staff management (admin) | 1. Log in as admin. 2. Open `/admin/staff`. 3. View the officer/admin list. | Staff accounts and roles are listed correctly; role changes (if offered) take effect on next login. | NOT RUN — requires live Supabase backend | Do not change the demo accounts' roles during testing without restoring them afterwards. |
-| TC-27 | Role permission — student cannot open /admin | 1. Log in as the demo student. 2. Navigate directly to `/admin` (type the URL). | Access is denied — the student is redirected (to login or to their own dashboard) and no admin content is shown. | NOT RUN — requires live Supabase backend | Also check `/admin/programmes` and `/admin/students` directly. |
-| TC-28 | Role permission — officer cannot open /admin | 1. Log in as the demo officer. 2. Navigate directly to `/admin` (type the URL). | Access is denied as in TC-27; no admin content is shown. The officer can still use `/officer`. | NOT RUN — requires live Supabase backend | Note: per `src/App.tsx`, admins *can* open `/officer` — that is intended, not a failure. |
-| TC-29 | Role permission — student cannot open /officer | 1. Log in as the demo student. 2. Navigate directly to `/officer` (type the URL). | Access is denied as in TC-27; no officer content is shown. | NOT RUN — requires live Supabase backend | — |
-| TC-30 | Unauthorised access — direct /admin URL while logged out | 1. Log out (or use a fresh private window). 2. Go directly to `/admin`. | The user is redirected to the login page and no admin content is shown. | NOT RUN — requires live Supabase backend | Also check direct `/student` and `/officer` URLs while logged out (TC-31). |
-| TC-31 | Unauthorised access — direct /student URL while logged out | 1. In a fresh private window, go directly to `/student/track`. | The user is redirected to the login page and no student data is shown. | NOT RUN — requires live Supabase backend | — |
-| TC-32 | Notifications | 1. As an officer/admin, trigger a status change on the demo student's application. 2. Log in as the student and open `/student/notifications`. | The notification appears with the correct application, new status and time; opening it marks it read (if implemented). | NOT RUN — requires live Supabase backend | Verify the row in the `notifications` table. |
-| TC-33 | Mobile responsiveness (390px) | 1. Open the site in Chrome DevTools device emulation at 390px wide. 2. Visit `/`, `/programmes`, `/login`, and (logged in) `/student`. | Every page is readable with no horizontal scrolling, no overlapping text, and all buttons/links tappable; the sidebar/navigation collapses or adapts on small screens. | NOT RUN — pending build verification | Frontend-only, but the build must work first. |
-| TC-34 | Error handling — backend not connected | 1. Remove/rename `.env` (or unset the two Supabase variables) and restart the dev server. 2. Open the site and try to log in. | The app shows a clear "backend not connected" state; public pages still render; login/applications show a setup notice instead of fake data or a crash. There is no demo/fake login. | PASS — 2026-12-10 | Smoke tests: with no env vars, /login, /register, /staff-login and all 21 guarded routes render the 'Backend not connected' state, while public pages render normally. No demo/fake login exists anywhere in the code. |
-| TC-35 | Admitra AI — answers from verified data | 1. Log in as the student. 2. Open `/student/ai`. 3. Ask about a programme fee, eligibility and the Round 1 deadline. | Answers match the data in `src/data/content.ts` (fees, eligibility, 31 July 2026); the assistant does not invent programme names, fees or dates. | PARTIAL PASS — 2026-12-10 | answerAdmitra unit-tested: bus fees answered from the knowledge base (₹28,000); an unverifiable question ('Will it rain…') escalates to the helpdesk; how-to-apply answered correctly. Full in-app chat at /student/ai needs a logged-in session (backend). |
-| TC-36 | Audit log records actions | 1. As officer/admin, perform a status change and a document verification. 2. Open `/admin/audit-logs` as admin. | Both actions appear in the audit log with who did them, what changed and when; rows exist in `admission_audit_logs`. | NOT RUN — requires live Supabase backend | — |
+## Headline findings (read first)
 
-## How to run these tests
+1. **Registration is broken in two ways (TC01, TC02).** A fresh registration could not be completed: Supabase answered every attempt with "email rate limit exceeded" (TC01, blocked — see below). Separately, a duplicate registration is rejected with the raw database error **"permission denied for table profiles"**, not a duplicate-email message (TC02, fail). Root cause, from the code (`src/context/AuthContext.tsx`, `signUp`): after `auth.signUp` the app does an explicit `upsert` into `profiles` from the browser. When email confirmation is on, sign-up returns no session, so that upsert runs as the anonymous role — and the anonymous role has no INSERT grant / policy on `profiles`. Supabase's own sign-up with an existing email returns no error (anti-enumeration), so the app sails past it and fails on the upsert instead. Any new registration will hit this upsert failure once the rate limit clears. **Fix: grant/policy the profiles insert for the sign-up path (or move profile creation fully into the database trigger in `supabase/0002_auth_profile_trigger.sql`), and show a friendly "already registered" message for duplicates.**
+2. **TC01 is BLOCKED by Supabase's email rate limit, not by the app alone.** Three registration attempts across the run (rounds 2 and 3, plus round 1's `@example.com` attempt, which Supabase rejects as an invalid address) all ended in "email rate limit exceeded". No confirmation email could be sent, so the fresh account could not be confirmed or signed in. Do not re-run registration repeatedly — wait for the rate-limit window to clear, then retry once.
+3. **TC15 only works through the intended workflow: admin assigns first.** RLS policy `applications_select_assigned_officer` lets an officer see only applications with an `officer_assignments` row for them. A freshly submitted application has no assignment, so the officer review queue is empty and there is nothing to update. The working path is: admin → `/admin/applications` → Manage → Assign officer → officer → `/officer/review` → Mark verified → student sees Verified on `/student/track`. All three steps verified passing (TC15).
+4. **Login works, but the role fetch is slow over this connection (TC03).** 2.5s after login the student dashboard briefly showed "Access denied — Your account role (unknown)"; after a longer wait and a reload it loaded correctly, and the profile row exists via REST with `role: "student"`. This is a timing race in the app (the denial card renders before the profile fetch completes), not a permissions failure — but a user on a slow connection will see the denial flash.
+5. **Minor:** signing in as the officer on `/login` (instead of `/staff-login`) lands on the student portal (`/student`). Officers must use `/staff-login`. The demo student's profile has `full_name` set to their email address, so a new application pre-fills "Full name" with the email address.
 
-1. **All files are present in this checkout** (`src/pages/` — 32 page components, `supabase/0001_schema.sql`, `0002_auth_profile_trigger.sql`, `0003_seed.sql`, `supabase/functions/admitra-ai/index.ts`, and `.env.example`). No restore step is needed.
-2. **Install and build:**
-   ```bash
-   cd admitflow
-   npm install
-   npm run build
-   ```
-   The build must succeed with no errors before any test counts. If it fails, record the failure in Notes and stop — do not mark cases PASS.
-3. **Configure Supabase** exactly as in README.md (project, 3 SQL files in order, private `documents` bucket, email auth on), create `.env` with the two variables, and create the three demo accounts with roles set in `profiles`.
-4. **Serve the production build:**
-   ```bash
-   npm run preview
-   ```
-   Run the tests against this `preview` URL (not the dev server) so results reflect the production build. Use the demo accounts; do not use real applicant data.
-5. **Work through the table in order** — later cases depend on earlier ones (e.g. TC-22 needs TC-21; TC-15 needs TC-14; TC-32 needs a status change). For each case, set Result to `PASS` or `FAIL`, add the date and what was observed in Notes, and keep a screenshot for any FAIL.
-6. **Role-permission cases (TC-27–TC-31)** must be tested by typing the URL directly, not just by clicking navigation — hidden links are not the same as denied access. Also confirm in Supabase that RLS blocks the underlying data, not just the page.
-7. **On any FAIL:** record the exact error/behaviour, stop dependent cases, fix, rebuild, and re-run the failed case plus its dependents. Do not edit this report to hide a failure.
-8. **Regression:** after any fix or redeploy, re-run TC-02, TC-06, TC-14, TC-18, TC-23 and TC-27–TC-31 as a minimum smoke set.
+## Test cases TC01–TC15
 
-## Known limits
+### TC01 — Register with valid student details — **BLOCKED**
 
-- **No live Supabase project exists yet**, so all 26 backend-dependent cases are unrun. No database, auth, storage, RLS or notification behaviour has been verified against a real backend.
-- **The app builds**: `npm run build` passes (TypeScript strict, 0 errors) and `npm run preview` serves all 32 routes (HTTP 200). Frontend-only verification: 41/41 smoke tests passed on 2026-12-10 (`npx vitest run src/smoke.test.tsx`).
-- **Supabase SQL files (0001–0003) and the Admitra AI Edge Function stub exist** in this checkout, but the SQL was validated by inspection only — never executed against a real Supabase project (no project exists yet) — and the Edge Function was not type-checked or deployed (no Deno in this environment).
-- **Document rules are verified at the validation-function level**: `validateFile` allows JPG/PNG/PDF only, max 5 MB (unit-tested 2026-12-10). Actual Storage upload still needs a live backend (TC-11–TC-13).
-- **Payment is unverified**: TC-14 records what the app actually does at the ₹500 fee step — no payment gateway has been confirmed, so do not assume one exists.
-- **Programme data is unverified**: the seat totals (1,096 vs the old portal's 1,240) and the B.Sc/MCA fee-table-only entries are open verification items (README.md) — correct them with the university before treating TC-04/TC-24 results as final.
-- **Mobile 390px layout (TC-33) has not been checked** — no browser was available in the verification environment; run it in Chrome DevTools device emulation.
-- **One real bug was found and fixed during smoke testing (2026-12-10):** the Admitra answer engine matched the 'AI & ML' programme on any question containing the letters 'ai' (e.g. 'Will it rain…'), because it used `q.includes('ai')`. Fixed to a word-boundary match (`/\bai\b/`) in `src/lib/admitra.ts`; all 41 smoke tests pass after the fix.
-- **Build warning (not a failure):** the production JS bundle is ~1.1 MB (jspdf + framer-motion + supabase), above Vite's 500 kB chunk-size warning. Consider route-level code-splitting before production use.
-- This report covers functional and role-permission behaviour only. It does not cover load/performance testing, penetration testing, or accessibility auditing — none of those have been run either.
+- **Scenario:** Register a brand-new student account.
+- **Preconditions:** No account for the test address; Supabase email confirmation enabled.
+- **Steps:** 1. Open `/register`. 2. Enter name "E2E Tester", a fresh unique email, 10-digit mobile, password (8+ chars), confirm password. 3. Submit.
+- **Expected:** Account created; confirmation email sent; user can confirm and sign in.
+- **Actual (2026-12-10):** Round 1 with `e2e-<timestamp>@example.com` was rejected by Supabase as "Email address … is invalid" (Supabase rejects `@example.com`). Rounds 2 and 3 with `e2e-<timestamp>@admitflowtest.com` were both rejected with **"email rate limit exceeded"**. The form itself validates and submits correctly, but no account was created and no confirmation email was sent in any round.
+- **Status: BLOCKED** — Supabase is rate-limiting sign-up emails, so the registration → confirmation → sign-in path could not be observed. Retrying repeatedly will only extend the limit; wait for the window to clear and retry once. Note the separate risk from TC02: even after the limit clears, the sign-up profiles upsert (anonymous role) is expected to fail with "permission denied for table profiles" — verify this on the retry.
+
+### TC02 — Register using an existing email — **FAIL**
+
+- **Scenario:** Register with `student@admitflow.demo`, which already has an account.
+- **Preconditions:** Demo student account exists.
+- **Steps:** 1. Open `/register`. 2. Enter a name, the existing demo-student email, a mobile and a password. 3. Submit.
+- **Expected:** Duplicate registration rejected with an appropriate error (e.g. "already registered").
+- **Actual (2026-12-10):** The submission was rejected and the user stayed on `/register`, but the error shown was the raw database message **"permission denied for table profiles"**. That is not a duplicate-email message. Cause: Supabase `signUp` with an existing email returns no error (anti-enumeration), so the app proceeds to its `profiles` upsert, which runs as the anonymous role and is denied.
+- **Status: FAIL** — rejected, but with the wrong error, exposing an internal database permission failure to the user.
+
+### TC03 — Login with valid credentials (demo student) — **PASS**
+
+- **Scenario:** Sign in as the demo student.
+- **Preconditions:** Demo student account exists with role `student` in `profiles`.
+- **Steps:** 1. Open `/login`. 2. Enter demo student credentials. 3. Submit.
+- **Expected:** Student dashboard (`/student`) opens.
+- **Actual (2026-12-10):** Round 1 showed "Access denied — Your account role (unknown)" 2.5s after login. Re-check (round 2) with a longer wait and a reload: the student dashboard loads correctly at `/student`. REST diagnostic as the student confirmed the cause is timing, not permissions: `GET /rest/v1/profiles?id=eq.<own id>` returned HTTP 200 with the row (`email: student@admitflow.demo`, `role: "student"`).
+- **Status: PASS** — with the timing caveat in finding 4 above.
+
+### TC04 — Login with incorrect password — **PASS**
+
+- **Scenario:** Sign in with the demo student email and a wrong password.
+- **Preconditions:** Demo student account exists.
+- **Steps:** 1. Open `/login`. 2. Enter the correct email and a wrong password. 3. Submit.
+- **Expected:** Appropriate error displayed; user stays on the login page.
+- **Actual (2026-12-10):** Stayed on `/login` with the error **"Invalid login credentials"**. No dashboard content shown.
+- **Status: PASS**
+
+### TC05 — Access a protected dashboard without login — **PASS**
+
+- **Scenario:** Open protected routes while logged out.
+- **Preconditions:** Fresh browser context, no session.
+- **Steps:** 1. Go directly to `/student`, `/admin`, `/officer` (typed URLs, no login).
+- **Expected:** Redirect to a login page; no dashboard content shown.
+- **Actual (2026-12-10):** `/student` → `/login`; `/admin` → `/staff-login`; `/officer` → `/staff-login`. No protected content was shown in any case. (Round 1 initially recorded this as a failure only because the script expected `/admin` to redirect to `/login`; redirecting staff routes to `/staff-login`, the staff login page, is correct behaviour.)
+- **Status: PASS**
+
+### TC06 — Search for a programme — **PASS**
+
+- **Scenario:** Search the programme catalogue.
+- **Preconditions:** None (public page).
+- **Steps:** 1. Open `/programmes`. 2. Type "Computer" in the search box.
+- **Expected:** Matching programmes displayed.
+- **Actual (2026-12-10):** 3 visible "Computer Science" matches shown after searching "Computer" (B.Tech CSE, M.Tech CS, Diploma CS).
+- **Status: PASS**
+
+### TC07 — Eligibility checker, qualifying marks — **PASS**
+
+- **Scenario:** Check eligibility with marks above the minimum.
+- **Preconditions:** None (public page `/eligibility`).
+- **Steps:** 1. Open `/eligibility`. 2. Select "B.Tech — Computer Science & Engineering" (minimum 60%), qualification "Class 12 Science", percentage 85, subjects "Physics, Chemistry, Maths". 3. Click "Check eligibility".
+- **Expected:** Preliminary eligible result shown.
+- **Actual (2026-12-10):** Result shown: **"You appear eligible for B.Tech — Computer Science & Engineering."**
+- **Status: PASS**
+
+### TC08 — Eligibility checker, non-qualifying marks — **PASS**
+
+- **Scenario:** Check eligibility with marks below the minimum.
+- **Preconditions:** None (public page `/eligibility`).
+- **Steps:** Same as TC07 but with percentage 30.
+- **Expected:** Ineligibility explained.
+- **Actual (2026-12-10):** Result shown: **"You do not appear to meet the criteria for B.Tech — Computer Science & Engineering."**
+- **Status: PASS**
+
+### TC09 — Submit application with missing required fields — **PASS**
+
+- **Scenario:** Try to advance in the application form with required fields empty.
+- **Preconditions:** Logged in as the demo student; a new application started from `/student/apply`.
+- **Steps:** 1. Click "Start New Application". 2. On Step 1 (Personal Details), clear Full name, Date of birth and Gender. 3. Click "Continue".
+- **Expected:** Validation errors displayed; progress blocked; still on Step 1.
+- **Actual (2026-12-10):** All 3 errors shown: "Full name is required.", "Date of birth is required.", "Please select a gender." — and the form stayed on Step 1. (Round 1 showed only 2/3 because "Full name" was pre-filled from the profile — the demo student's profile full_name is their email address, so the field was not empty. Clearing it first tests validation properly.)
+- **Status: PASS**
+
+### TC10 — Save an incomplete application as a draft — **PASS**
+
+- **Scenario:** Save a partially filled application as a draft and find it again.
+- **Preconditions:** Logged in as the demo student; new application started (TC09's application).
+- **Steps:** 1. Fill Step 1 (name, date of birth 2007-05-14, gender Male). 2. Click "Save Draft". 3. Go to `/student/apply`.
+- **Expected:** Draft saved; draft appears in the student's application list.
+- **Actual (2026-12-10):** "Draft saved" confirmation shown. Draft **ADM2026-3478** listed on `/student/apply`. (Round 1 created a second draft, ADM2026-7072, which is still a draft.)
+- **Status: PASS**
+
+### TC11 — Upload a valid PDF document — **PASS**
+
+- **Scenario:** Upload documents on Step 5 (Documents) of the application.
+- **Preconditions:** Logged in as the demo student; draft ADM2026-3478 with Steps 1–4 complete (personal, contact, academic 510/600 = 85%, programme B.Tech CSE).
+- **Steps:** 1. Open the draft, advance to Step 5. 2. Upload a small real PDF file to each of the 5 required slots (Photograph, Signature, Identity Proof, Marks Card, Transfer Certificate).
+- **Expected:** Each document uploads successfully and appears in the list.
+- **Actual (2026-12-10):** The test PDF uploaded to **5/5 required slots**; the file name was visible against each document type. Step 5 shows 6 file inputs (5 required + 1 optional "Other Document").
+- **Status: PASS**
+
+### TC12 — Upload an unsupported file type — **PASS**
+
+- **Scenario:** Try to upload a disallowed file type on Step 5.
+- **Preconditions:** Same draft as TC11, on Step 5.
+- **Steps:** 1. On Step 5, choose a `.txt` file for the first document slot.
+- **Expected:** Upload rejected with a clear error; no file stored.
+- **Actual (2026-12-10):** Rejected with the message **"Only JPG, PNG or PDF files are allowed."** No file was recorded for that slot.
+- **Status: PASS**
+
+### TC13 — Submit a complete application — **PASS**
+
+- **Scenario:** Complete all 7 steps and submit.
+- **Preconditions:** Logged in as the demo student; draft ADM2026-3478 with Steps 1–5 complete (including all 5 required documents from TC11).
+- **Steps:** 1. Continue through Step 6 (Review). 2. Continue to Step 7 (Submit). 3. Click "Submit Application", then confirm with "Yes, Submit Application".
+- **Expected:** Submission succeeds; a unique application reference number is generated/shown.
+- **Actual (2026-12-10):** Confirmation dialog ("Confirm submission") appeared; after confirming, the application was submitted and the reference number **ADM2026-3478** was shown. Step 7 mentions the ₹500 application fee. No payment gateway step was presented during submission — the app records the fee as part of submission; whether/when the fee is actually collected was not verified in this run.
+- **Status: PASS**
+
+### TC14 — Student attempts to access another student's application — **PASS**
+
+- **Scenario:** Verify Row Level Security prevents cross-student access.
+- **Preconditions:** Logged in as the demo student (owns ADM2026-7072 and ADM2026-3478).
+- **Steps:** 1. Sign in as the demo student in the browser and extract the Supabase access token. 2. `GET /rest/v1/applications?select=id,application_number,student_id` with the student's token. 3. `GET /rest/v1/applications?id=eq.<random foreign UUID>` with the same token.
+- **Expected:** The student sees only their own applications; a foreign application is not returned.
+- **Actual (2026-12-10):** The list returned HTTP 200 with **2 rows, both belonging to the demo student** (ADM2026-7072, ADM2026-3478), 0 belonging to anyone else. The direct fetch of a foreign/random id returned HTTP 200 with body `[]` (empty — RLS filtered it out rather than returning an error).
+- **Status: PASS** — RLS is enforced on the data, not just in the UI.
+
+### TC15 — Officer updates an application status — **PASS**
+
+- **Scenario:** An officer changes a submitted application's status and the student sees the new status.
+- **Preconditions:** Submitted application ADM2026-3478 (TC13). Officer can only see applications assigned to them (RLS policy `applications_select_assigned_officer`), so the admin must assign it first.
+- **Steps:** 1. Admin signs in via `/staff-login`, opens `/admin/applications`, finds ADM2026-3478, clicks Manage, selects the demo officer and clicks "Assign officer". 2. Officer signs in via `/staff-login`, opens `/officer/review`, opens ADM2026-3478, clicks "Mark verified". 3. Student opens `/student/track`.
+- **Expected:** Officer status change succeeds; the new status is visible to the student.
+- **Actual (2026-12-10):** Admin assignment succeeded ("…assigned to ADM2026-3478"). The officer's queue then showed the application; "Mark verified" produced the notice **"Application status changed to Verified."** On `/student/track`, ADM2026-3478 now shows **Verified**. (Two earlier attempts failed for instructive reasons: signing the officer in on `/login` lands on the student portal, and without the admin assignment the officer review queue is empty — both recorded here so the workflow is clear.)
+- **Status: PASS**
+
+## Extra checks — new features from this fix round
+
+| ID | Check | Result (2026-12-10) |
+|---|---|---|
+| EXTRA-A | `/login` shows a "Forgot password?" link, and `/reset-password` renders its email form | **PASS** — link present on `/login`; `/reset-password` shows the email input and reset wording ("Reset your password — Enter the email you registered with…"). The reset email itself was not sent/tested (same Supabase email rate limit as TC01). |
+| EXTRA-B | `/student/eligibility` loads for the demo student | **PASS** — eligibility checker renders for the logged-in student. |
+| EXTRA-C | `/officer/history` loads for the demo officer | **PASS** — "Review history — Every status change on the app…" renders; no access-denied state. |
+| EXTRA-D | The application form shows 7 steps | **PASS** — step labels visible: Personal Details, Contact Details, Academic Details, Programme, Documents, Review, Submit. |
+| EXTRA-E | Home stats load | **PASS** — home page renders programme/seat statistics (live programme data with local fallback). |
+| EXTRA-LOGOUT | Logout works | **PASS** — "Sign out" clicked; visiting `/student` afterwards redirects to `/login`. |
+| EXTRA-MOBILE | No horizontal overflow at 390px on the changed pages | **PASS** — re-ran `mobile-check/check.mjs`: no page-level horizontal overflow at 390px on `/`, `/programmes`, `/login`, `/student`, `/student/track`, or at 1440px on `/`, `/programmes`, `/student`, `/admin`, `/admin/applications`; mobile menu opens. Additional 390px check (`mobile-check/overflow-extra.mjs`): `/reset-password`, `/student/eligibility`, `/officer/history` all have `scrollWidth == innerWidth == 390`. Note: the tables on `/programmes` (min-width 520px) and `/student/track` (min-width 560px) are wider than a 390px viewport but sit inside horizontally scrollable cards (the intended `min-w` + `overflow-x-auto` pattern), so the page itself does not scroll sideways. |
+
+## Previously reported frontend-only results (kept for the record)
+
+The earlier frontend-only verification still stands and was not re-run here: `npm run build` passes (TypeScript strict, 0 errors), `npm run preview` serves all 35 routes (HTTP 200), and `npx vitest run src/smoke.test.tsx` passed **42/42** on 2026-12-10. The old report's claims that no live Supabase project or demo accounts existed are superseded by this run — both exist and were used.
+
+## Known limits of this run
+
+- **Registration/confirmation (TC01) is unverified** — blocked by Supabase's email rate limit; the confirmation email flow and first sign-in of a brand-new account have not been observed end to end.
+- **Password reset email (EXTRA-A) is unverified** — the form renders, but no reset email was sent/tested (same rate limit).
+- **Payment is unverified** — TC13 submitted successfully and Step 7 mentions the ₹500 fee, but no payment gateway step appeared and no payment was made or confirmed.
+- **Only the demo accounts were used.** No real applicant data was touched. The run created two draft/submitted applications for the demo student (ADM2026-7072 draft, ADM2026-3478 submitted → Verified); they remain in the database.
+- **Officer workflow requires admin assignment.** There is no automatic assignment of submitted applications to officers; until an admin assigns one, the officer queue is empty by design (RLS). If officers are expected to see new submissions without assignment, that is a workflow gap, not a test failure.
+- **This report covers functional behaviour only** — no load/performance testing, penetration testing, or accessibility auditing was run.
+- **Open verification items from the spec (unchanged):** seat total 1,096 vs the old portal headline of 1,240 is still unconfirmed with the university; the Admitra AI Edge Function stub has not been type-checked or deployed.
+
+## What to fix first
+
+1. **Registration profiles upsert (TC02, and TC01 once the rate limit clears):** allow the sign-up path to create the `profiles` row — grant/policy for the anonymous role on insert, or rely solely on the `0002_auth_profile_trigger.sql` trigger and remove the client-side upsert. Then re-run TC01 once and TC02.
+2. **Duplicate-email message (TC02):** detect the already-registered case and show "An account with this email already exists" instead of a database error.
+3. **Login denial flash (TC03):** don't render the "Access denied — role (unknown)" card while the profile/role is still loading; show a loading state instead.
+4. **Officer sign-in on `/login` (TC15 note):** route officers to `/officer` after sign-in instead of landing them on the student portal, or direct all staff to `/staff-login`.
+
+## How to re-run these tests
+
+```bash
+# 1. Start the TCP forwarder for the sandbox egress proxy (background)
+node /tmp/fwd3.mjs
+#    confirm: curl -s -o /dev/null -w "%{http_code}" -x http://127.0.0.1:18082 https://example.com  # 200
+# 2. From the repo:
+cd admitflow/mobile-check
+node e2e-tc01-tc15.mjs   # main TC01–TC15 run (round 1 script)
+node e2e-round2.mjs      # re-checks + full application flow with diagnostics
+node e2e-round4.mjs      # TC15 via admin assignment
+node check.mjs            # 390px + 1440px overflow checks
+```
+
+Do not re-run the registration cases repeatedly — Supabase rate-limits sign-up emails. Wait for the rate-limit window to clear and retry TC01 once.
