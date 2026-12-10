@@ -23,26 +23,10 @@
 
 create extension if not exists "pgcrypto";
 
--- ---------------------------------------------------------------------------
--- Helper: is the current user an admin?
--- SECURITY DEFINER so it bypasses RLS on profiles (otherwise checking the
--- role would recurse through the profiles policies themselves). The function
--- only answers a yes/no question about the caller's own row; it never
--- returns profile data.
--- ---------------------------------------------------------------------------
-create or replace function public.is_admin()
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select exists (
-    select 1 from public.profiles
-    where id = auth.uid()
-      and role = 'admin'
-  );
-$$;
+-- NOTE: the is_admin() helper is defined AFTER the tables (just before the
+-- ROW LEVEL SECURITY section below). It reads public.profiles, so defining
+-- it before the profiles table exists fails with "relation public.profiles
+-- does not exist" (ERROR 42P01) when the file is run top to bottom.
 
 -- ---------------------------------------------------------------------------
 -- Helper: keep updated_at fresh on UPDATE.
@@ -235,6 +219,28 @@ create index if not exists idx_officer_assignments_officer_id
   on public.officer_assignments (officer_id);
 create index if not exists idx_officer_assignments_application_id
   on public.officer_assignments (application_id);
+
+-- ---------------------------------------------------------------------------
+-- Helper: is the current user an admin?
+-- SECURITY DEFINER so it bypasses RLS on profiles (otherwise checking the
+-- role would recurse through the profiles policies themselves). The function
+-- only answers a yes/no question about the caller's own row; it never
+-- returns profile data.
+-- Defined here (after the tables) because it reads public.profiles.
+-- ---------------------------------------------------------------------------
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid()
+      and role = 'admin'
+  );
+$$;
 
 -- ============================================================================
 -- ROW LEVEL SECURITY — enabled on EVERY table.
