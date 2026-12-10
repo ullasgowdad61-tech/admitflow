@@ -150,25 +150,36 @@ export function StatCard({
   value,
   sub,
   icon,
+  to,
 }: {
   label: string
   value: string
   sub?: string
   icon?: ReactNode
+  /** When set, the whole card becomes a link to this page. */
+  to?: string
 }) {
-  return (
-    <Card>
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</p>
-          <p className="mt-1 text-3xl font-extrabold text-navy">{value}</p>
-          {sub && <p className="mt-1 text-xs text-gray-500">{sub}</p>}
-        </div>
-        {icon && (
-          <div className="rounded-xl bg-brand-light p-2.5 text-brand-deep">{icon}</div>
-        )}
+  const body = (
+    <div className="flex items-start justify-between gap-2">
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">{label}</p>
+        <p className="mt-1 text-3xl font-extrabold text-navy">{value}</p>
+        {sub && <p className="mt-1 text-xs text-gray-500">{sub}</p>}
       </div>
-    </Card>
+      {icon && (
+        <div className="rounded-xl bg-brand-light p-2.5 text-brand-deep">{icon}</div>
+      )}
+    </div>
+  )
+  if (!to) return <Card>{body}</Card>
+  return (
+    <Link
+      to={to}
+      aria-label={`${label}: ${value}${sub ? ` — ${sub}` : ''}`}
+      className="block rounded-2xl transition hover:-translate-y-0.5 hover:shadow-md hover:ring-2 hover:ring-brand/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+    >
+      <Card>{body}</Card>
+    </Link>
   )
 }
 

@@ -149,24 +149,28 @@ export default function Home() {
             value={String(PROGRAMMES.length)}
             sub={`Admissions ${ADMISSION_YEAR}`}
             icon={<GraduationCap className="h-5 w-5" />}
+            to="/programmes"
           />
           <StatCard
             label="Total seats"
             value={TOTAL_SEATS.toLocaleString('en-IN')}
             sub="Across all 8 programmes"
             icon={<Users className="h-5 w-5" />}
+            to="/programmes"
           />
           <StatCard
             label="Seats filled"
             value={TOTAL_FILLED.toLocaleString('en-IN')}
             sub={`${TOTAL_SEATS - TOTAL_FILLED} seats still open`}
             icon={<CheckCircle2 className="h-5 w-5" />}
+            to="/programmes"
           />
           <StatCard
             label="Important dates"
             value={String(IMPORTANT_DATES.length)}
             sub={`Applications close ${ROUND_1_DEADLINE}`}
             icon={<Clock className="h-5 w-5" />}
+            to="/process"
           />
         </div>
         {backendConfigured && (
