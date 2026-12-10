@@ -129,6 +129,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       if (error) {
         const msg = error.message ?? ''
+        // Supabase's free plan allows only 2 confirmation emails per hour,
+        // so this error also appears when re-registering with an email that
+        // already has an account (Supabase tries to send an
+        // "already registered" email and hits the cap). Say so plainly
+        // instead of showing the raw error.
+        if (/email rate limit exceeded/i.test(msg)) {
+          return {
+            error:
+              'Too many confirmation emails were sent in the last hour. If you already have an account, please sign in instead — otherwise try registering again in a little while.',
+            needsConfirmation: false,
+          }
+        }
         if (/already registered/i.test(msg)) {
           return {
             error: 'An account with this email already exists. Please sign in instead.',
