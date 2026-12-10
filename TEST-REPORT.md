@@ -3,14 +3,14 @@
 **Project:** AdmitFlow — Online Admission Management System (REVA University, Admissions 2026–27)
 **Date:** 2026-12-10
 **Build under test:** Live site https://admitflow-gamma.vercel.app (production Vercel deployment, real Supabase backend — project "admitflow", Mumbai ap-south-1)
-**Status: LIVE E2E TESTS RUN 2026-12-10 — TC01–TC15: 13 passed, 1 failed, 1 blocked. Extra new-feature checks: 7 passed, 0 failed.**
+**Status: LIVE E2E TESTS RUN 2026-12-10 — TC01–TC15: 14 passed, 0 failed, 1 blocked (TC02 re-tested PASS after its fix the same day; TC01 still blocked by Supabase's email rate limit). Extra new-feature checks: 7 passed, 0 failed.**
 
 ## Summary
 
 | Outcome | TC01–TC15 | Extra checks | Total |
 |---|---|---|---|
-| Passed | 13 | 7 | 20 |
-| Failed | 1 | 0 | 1 |
+| Passed | 14 | 7 | 21 |
+| Failed | 0 | 0 | 0 |
 | Blocked | 1 | 0 | 1 |
 | **Total executed** | **15** | **7** | **22** |
 
@@ -26,11 +26,11 @@ The stale claims from the previous version of this report ("no live Supabase pro
 
 ## Headline findings (read first)
 
-1. **Registration is broken in two ways (TC01, TC02).** A fresh registration could not be completed: Supabase answered every attempt with "email rate limit exceeded" (TC01, blocked — see below). Separately, a duplicate registration is rejected with the raw database error **"permission denied for table profiles"**, not a duplicate-email message (TC02, fail). Root cause, from the code (`src/context/AuthContext.tsx`, `signUp`): after `auth.signUp` the app does an explicit `upsert` into `profiles` from the browser. When email confirmation is on, sign-up returns no session, so that upsert runs as the anonymous role — and the anonymous role has no INSERT grant / policy on `profiles`. Supabase's own sign-up with an existing email returns no error (anti-enumeration), so the app sails past it and fails on the upsert instead. Any new registration will hit this upsert failure once the rate limit clears. **Fix: grant/policy the profiles insert for the sign-up path (or move profile creation fully into the database trigger in `supabase/0002_auth_profile_trigger.sql`), and show a friendly "already registered" message for duplicates.**
+1. **Registration upsert bug (TC02) — FIXED and re-tested PASS on 2026-12-10.** A duplicate registration was rejected with the raw database error **"permission denied for table profiles"** instead of a duplicate-email message. Root cause, from the code (`src/context/AuthContext.tsx`, `signUp`): after `auth.signUp` the app did an explicit `upsert` into `profiles` from the browser. When email confirmation is on, sign-up returns no session, so that upsert ran as the anonymous role. Fix (commit `1eca59c`): the upsert now runs only when sign-up returns a session (the `0002` database trigger creates the profile otherwise), and a duplicate is detected via Supabase's empty-`identities` response with the friendly message "An account with this email already exists. Please sign in instead." Re-test live: registering with the existing demo-student email shows exactly that message, with no permission error. TC01 (fresh registration) is still blocked by Supabase's email rate limit — see finding 2.
 2. **TC01 is BLOCKED by Supabase's email rate limit, not by the app alone.** Three registration attempts across the run (rounds 2 and 3, plus round 1's `@example.com` attempt, which Supabase rejects as an invalid address) all ended in "email rate limit exceeded". No confirmation email could be sent, so the fresh account could not be confirmed or signed in. Do not re-run registration repeatedly — wait for the rate-limit window to clear, then retry once.
 3. **TC15 only works through the intended workflow: admin assigns first.** RLS policy `applications_select_assigned_officer` lets an officer see only applications with an `officer_assignments` row for them. A freshly submitted application has no assignment, so the officer review queue is empty and there is nothing to update. The working path is: admin → `/admin/applications` → Manage → Assign officer → officer → `/officer/review` → Mark verified → student sees Verified on `/student/track`. All three steps verified passing (TC15).
-4. **Login works, but the role fetch is slow over this connection (TC03).** 2.5s after login the student dashboard briefly showed "Access denied — Your account role (unknown)"; after a longer wait and a reload it loaded correctly, and the profile row exists via REST with `role: "student"`. This is a timing race in the app (the denial card renders before the profile fetch completes), not a permissions failure — but a user on a slow connection will see the denial flash.
-5. **Minor:** signing in as the officer on `/login` (instead of `/staff-login`) lands on the student portal (`/student`). Officers must use `/staff-login`. The demo student's profile has `full_name` set to their email address, so a new application pre-fills "Full name" with the email address.
+4. **Login denial flash (TC03) — FIXED and re-tested PASS on 2026-12-10.** 2.5s after login the dashboard briefly showed "Access denied — Your account role (unknown)" because the denial card rendered before the profile fetch completed. Fix (commit `1eca59c`): `AuthContext` now holds `loading` true until the profile fetch settles after every auth change, so `ProtectedRoute` shows a spinner instead of the denial; the login redirect safety timeout was extended from 2.5s to 8s so it never pre-empts the role. Re-test live: signing in as the officer on `/login` lands on `/officer` with no denial flash.
+5. **Minor — officer sign-in on `/login` FIXED on 2026-12-10** (commit `1eca59c`, same loading fix as finding 4): signing in as the officer on `/login` now lands on `/officer`, verified live. Still open: the demo student's profile has `full_name` set to their email address, so a new application pre-fills "Full name" with the email address (demo-data cosmetic issue only).
 
 ## Test cases TC01–TC15
 
@@ -43,14 +43,15 @@ The stale claims from the previous version of this report ("no live Supabase pro
 - **Actual (2026-12-10):** Round 1 with `e2e-<timestamp>@example.com` was rejected by Supabase as "Email address … is invalid" (Supabase rejects `@example.com`). Rounds 2 and 3 with `e2e-<timestamp>@admitflowtest.com` were both rejected with **"email rate limit exceeded"**. The form itself validates and submits correctly, but no account was created and no confirmation email was sent in any round.
 - **Status: BLOCKED** — Supabase is rate-limiting sign-up emails, so the registration → confirmation → sign-in path could not be observed. Retrying repeatedly will only extend the limit; wait for the window to clear and retry once. Note the separate risk from TC02: even after the limit clears, the sign-up profiles upsert (anonymous role) is expected to fail with "permission denied for table profiles" — verify this on the retry.
 
-### TC02 — Register using an existing email — **FAIL**
+### TC02 — Register using an existing email — **PASS** (re-tested after fix)
 
 - **Scenario:** Register with `student@admitflow.demo`, which already has an account.
 - **Preconditions:** Demo student account exists.
 - **Steps:** 1. Open `/register`. 2. Enter a name, the existing demo-student email, a mobile and a password. 3. Submit.
 - **Expected:** Duplicate registration rejected with an appropriate error (e.g. "already registered").
-- **Actual (2026-12-10):** The submission was rejected and the user stayed on `/register`, but the error shown was the raw database message **"permission denied for table profiles"**. That is not a duplicate-email message. Cause: Supabase `signUp` with an existing email returns no error (anti-enumeration), so the app proceeds to its `profiles` upsert, which runs as the anonymous role and is denied.
-- **Status: FAIL** — rejected, but with the wrong error, exposing an internal database permission failure to the user.
+- **Actual (2026-12-10, first run):** The submission was rejected and the user stayed on `/register`, but the error shown was the raw database message **"permission denied for table profiles"**. Cause: Supabase `signUp` with an existing email returns no error (anti-enumeration), so the app proceeded to its `profiles` upsert, which ran as the anonymous role and was denied.
+- **Fix and re-test (2026-12-10, commit `1eca59c`):** the upsert now runs only when sign-up returns a session, and duplicates are detected via the empty-`identities` response. Re-tested live with all five fields filled: the form shows **"An account with this email already exists. Please sign in instead."**, with no permission error.
+- **Status: PASS** — duplicate rejected with the correct friendly message.
 
 ### TC03 — Login with valid credentials (demo student) — **PASS**
 
@@ -59,7 +60,8 @@ The stale claims from the previous version of this report ("no live Supabase pro
 - **Steps:** 1. Open `/login`. 2. Enter demo student credentials. 3. Submit.
 - **Expected:** Student dashboard (`/student`) opens.
 - **Actual (2026-12-10):** Round 1 showed "Access denied — Your account role (unknown)" 2.5s after login. Re-check (round 2) with a longer wait and a reload: the student dashboard loads correctly at `/student`. REST diagnostic as the student confirmed the cause is timing, not permissions: `GET /rest/v1/profiles?id=eq.<own id>` returned HTTP 200 with the row (`email: student@admitflow.demo`, `role: "student"`).
-- **Status: PASS** — with the timing caveat in finding 4 above.
+- **Fix and re-test (2026-12-10, commit `1eca59c`):** `AuthContext` holds `loading` until the profile fetch settles, so the denial card can no longer render before the role is known. Verified live: officer sign-in on `/login` reaches `/officer` with no denial flash at any point.
+- **Status: PASS** — the timing caveat in finding 4 above is fixed and verified.
 
 ### TC04 — Login with incorrect password — **PASS**
 
@@ -197,10 +199,11 @@ The earlier frontend-only verification still stands and was not re-run here: `np
 
 ## What to fix first
 
-1. **Registration profiles upsert (TC02, and TC01 once the rate limit clears):** allow the sign-up path to create the `profiles` row — grant/policy for the anonymous role on insert, or rely solely on the `0002_auth_profile_trigger.sql` trigger and remove the client-side upsert. Then re-run TC01 once and TC02.
-2. **Duplicate-email message (TC02):** detect the already-registered case and show "An account with this email already exists" instead of a database error.
-3. **Login denial flash (TC03):** don't render the "Access denied — role (unknown)" card while the profile/role is still loading; show a loading state instead.
-4. **Officer sign-in on `/login` (TC15 note):** route officers to `/officer` after sign-in instead of landing them on the student portal, or direct all staff to `/staff-login`.
+1. **Registration profiles upsert (TC02) — DONE 2026-12-10, commit `1eca59c`.** The client-side upsert now runs only when sign-up returns a session; otherwise the `0002` trigger creates the profile. TC02 re-tested PASS. TC01 still needs one retry once Supabase's email rate limit clears.
+2. **Duplicate-email message (TC02) — DONE 2026-12-10, commit `1eca59c`.** Duplicates are detected via the empty-`identities` response and show "An account with this email already exists. Please sign in instead." Verified live.
+3. **Login denial flash (TC03) — DONE 2026-12-10, commit `1eca59c`.** `AuthContext` holds `loading` until the profile fetch settles; the denial card can no longer render before the role is known. Verified live (officer sign-in reaches `/officer` with no flash).
+4. **Officer sign-in on `/login` (TC15 note) — DONE 2026-12-10, commit `1eca59c`.** Officers signing in on `/login` now land on `/officer` (role-aware redirect once the profile loads, with an 8s safety timeout). Verified live.
+5. **Still open:** TC01 needs one retry after the Supabase email rate-limit window clears. Admitra AI is rule-based (no LLM API key). The ₹500 fee has no payment gateway. The demo student's `full_name` is their email address (demo-data cosmetic issue).
 
 ## How to re-run these tests
 
