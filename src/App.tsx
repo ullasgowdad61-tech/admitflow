@@ -34,6 +34,7 @@ import ContactPage from './pages/public/Contact'
 import RegisterPage from './pages/public/Register'
 import LoginPage from './pages/public/Login'
 import StaffLoginPage from './pages/public/StaffLogin'
+import ResetPasswordPage from './pages/public/ResetPassword'
 
 /* Student portal */
 import StudentDashboard from './pages/student/Dashboard'
@@ -45,12 +46,14 @@ import ApplicationPreview from './pages/student/Preview'
 import TrackPage from './pages/student/Track'
 import NotificationsPage from './pages/student/Notifications'
 import AiAssistantPage from './pages/student/AiAssistant'
+import StudentEligibilityPage from './pages/student/Eligibility'
 
 /* Officer portal */
 import OfficerDashboard from './pages/officer/Dashboard'
 import OfficerReview from './pages/officer/Review'
 import OfficerApplicationDetails from './pages/officer/ApplicationDetails'
 import OfficerDocuments from './pages/officer/Documents'
+import OfficerHistoryPage from './pages/officer/History'
 
 /* Admin portal */
 import AdminDashboard from './pages/admin/Dashboard'
@@ -89,6 +92,7 @@ function NotFound() {
 const STUDENT_LINKS: SidebarLink[] = [
   { to: '/student', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
   { to: '/student/apply', label: 'New Application', icon: <FileText className="h-4 w-4" /> },
+  { to: '/student/eligibility', label: 'Eligibility Checker', icon: <GraduationCap className="h-4 w-4" /> },
   { to: '/student/track', label: 'Track Application', icon: <Search className="h-4 w-4" /> },
   { to: '/student/notifications', label: 'Notifications', icon: <Bell className="h-4 w-4" /> },
   { to: '/student/ai', label: 'Admitra AI', icon: <Bot className="h-4 w-4" /> },
@@ -99,6 +103,7 @@ const OFFICER_LINKS: SidebarLink[] = [
   { to: '/officer', label: 'Dashboard', icon: <LayoutDashboard className="h-4 w-4" /> },
   { to: '/officer/review', label: 'Application Review', icon: <ClipboardList className="h-4 w-4" /> },
   { to: '/officer/documents', label: 'Document Verification', icon: <FileCheck className="h-4 w-4" /> },
+  { to: '/officer/history', label: 'Review History', icon: <ScrollText className="h-4 w-4" /> },
 ]
 
 const ADMIN_LINKS: SidebarLink[] = [
@@ -153,6 +158,7 @@ export default function App() {
           <Route path="register" element={<RegisterPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="staff-login" element={<StaffLoginPage />} />
+          <Route path="reset-password" element={<ResetPasswordPage />} />
           <Route path="*" element={<NotFound />} />
         </Route>
 
@@ -167,6 +173,7 @@ export default function App() {
           <Route index element={<StudentDashboard />} />
           <Route path="profile" element={<StudentProfile />} />
           <Route path="apply" element={<NewApplication />} />
+          <Route path="eligibility" element={<StudentEligibilityPage />} />
           <Route path="apply/:id" element={<ApplicationForm />} />
           <Route path="apply/:id/documents" element={<ApplicationDocuments />} />
           <Route path="apply/:id/preview" element={<ApplicationPreview />} />
@@ -187,6 +194,7 @@ export default function App() {
           <Route path="review" element={<OfficerReview />} />
           <Route path="review/:id" element={<OfficerApplicationDetails />} />
           <Route path="documents" element={<OfficerDocuments />} />
+          <Route path="history" element={<OfficerHistoryPage />} />
         </Route>
 
         <Route
