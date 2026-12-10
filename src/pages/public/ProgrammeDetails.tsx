@@ -13,6 +13,7 @@ import {
 import {
   APPLICATION_FEE,
   FEE_TABLE,
+  ROUND_1_DEADLINE,
   programmeById,
   formatINR,
 } from '../../data/content'
@@ -78,6 +79,9 @@ export default function ProgrammeDetails() {
   const filledPct = p.seats > 0 ? Math.round((p.seatsFilled / p.seats) * 100) : 0
   const feeRow = feeRowFor(p)
   const applyTo = !user ? '/register' : '/student/apply'
+  // The programme's own deadline; fall back to the shared Round 1 deadline
+  // when a database row has none set.
+  const deadline = p.deadline || ROUND_1_DEADLINE
 
   return (
     <div className="space-y-8 pb-16">
@@ -157,7 +161,7 @@ export default function ProgrammeDetails() {
           <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
             <CalendarDays className="h-4 w-4 text-brand-deep" /> Apply by
           </p>
-          <p className="mt-2 text-lg font-bold text-navy">{p.deadline}</p>
+          <p className="mt-2 text-lg font-bold text-navy">{deadline}</p>
         </Card>
       </div>
 
@@ -202,7 +206,7 @@ export default function ProgrammeDetails() {
             <li>Register a student account (or sign in if you already have one).</li>
             <li>Start a new application and select {p.name}.</li>
             <li>Fill in your personal and academic details and upload the required documents.</li>
-            <li>Pay the {formatINR(APPLICATION_FEE)} application fee and submit before {p.deadline}.</li>
+            <li>Pay the {formatINR(APPLICATION_FEE)} application fee and submit before {deadline}.</li>
             <li>Track verification on the Track page and confirm your seat once approved.</li>
           </ol>
           <div className="mt-5 flex flex-wrap gap-3">

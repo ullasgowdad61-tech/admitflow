@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
@@ -29,6 +30,7 @@ import {
 } from '../../data/content'
 import { Badge, Button, Card, StatCard } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
+import { listProgrammes } from '../../lib/db'
 
 const STEPS = [
   {
@@ -86,9 +88,48 @@ const BENEFITS = [
   },
 ]
 
+/** Homepage statistics, computed from live programme data when available. */
+interface LiveStats {
+  count: number
+  seats: number
+  filled: number
+}
+
+/** Local constants used only when the database call fails or returns nothing. */
+const FALLBACK_STATS: LiveStats = {
+  count: PROGRAMMES.length,
+  seats: TOTAL_SEATS,
+  filled: TOTAL_FILLED,
+}
+
 export default function Home() {
   const { backendConfigured } = useAuth()
   const featured = PROGRAMMES.slice(0, 4)
+  const [liveStats, setLiveStats] = useState<LiveStats | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    // listProgrammes() returns the local catalogue when Supabase is not
+    // configured or the query fails, so a non-empty result always gives
+    // usable numbers; an empty result means keep the local constants.
+    listProgrammes()
+      .then((programmes) => {
+        if (cancelled || programmes.length === 0) return
+        setLiveStats({
+          count: programmes.length,
+          seats: programmes.reduce((s, p) => s + p.seats, 0),
+          filled: programmes.reduce((s, p) => s + p.seatsFilled, 0),
+        })
+      })
+      .catch(() => {
+        // Database unreachable — keep the local-constant fallback.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const stats = liveStats ?? FALLBACK_STATS
 
   return (
     <div className="space-y-14 pb-16">
@@ -146,22 +187,22 @@ export default function Home() {
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard
             label="Programmes"
-            value={String(PROGRAMMES.length)}
+            value={String(stats.count)}
             sub={`Admissions ${ADMISSION_YEAR}`}
             icon={<GraduationCap className="h-5 w-5" />}
             to="/programmes"
           />
           <StatCard
             label="Total seats"
-            value={TOTAL_SEATS.toLocaleString('en-IN')}
-            sub="Across all 8 programmes"
+            value={stats.seats.toLocaleString('en-IN')}
+            sub={`Across all ${stats.count} programmes`}
             icon={<Users className="h-5 w-5" />}
             to="/programmes"
           />
           <StatCard
             label="Seats filled"
-            value={TOTAL_FILLED.toLocaleString('en-IN')}
-            sub={`${TOTAL_SEATS - TOTAL_FILLED} seats still open`}
+            value={stats.filled.toLocaleString('en-IN')}
+            sub={`${stats.seats - stats.filled} seats still open`}
             icon={<CheckCircle2 className="h-5 w-5" />}
             to="/programmes"
           />
