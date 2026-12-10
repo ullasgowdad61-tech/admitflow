@@ -674,5 +674,32 @@ $$;
 grant execute on function public.get_application_status(text) to anon, authenticated;
 
 -- ============================================================================
+-- TABLE PRIVILEGES (GRANTS) — REQUIRED, DO NOT SKIP
+-- ============================================================================
+-- RLS policies alone do NOT grant access: PostgreSQL checks the base table
+-- privilege FIRST, and only then evaluates the RLS policies. Without the
+-- grants below, every query fails with "42501: permission denied for table
+-- ..." and the app cannot read its own tables — even the signed-in user's
+-- own profile row (this was found live on 2026-12-10: demo logins worked
+-- but every dashboard showed role "unknown" because the profile query was
+-- denied at the privilege level, before RLS was even consulted).
+--
+-- The RLS policies above remain the real access control: the grants only
+-- let a role reach the table, and each policy then decides which rows that
+-- role may see or change. Signed-in users get full table privileges and
+-- the policies narrow them down (own rows only, admin-only writes, etc.).
+-- Anonymous visitors get read-only access to the public catalogue and
+-- public settings only; everything else requires signing in.
+-- ============================================================================
+grant usage on schema public to anon, authenticated;
+
+grant select, insert, update, delete
+  on all tables in schema public
+  to authenticated;
+
+grant select on public.admission_programs to anon;
+grant select on public.app_settings to anon;
+
+-- ============================================================================
 -- End of 0001_schema.sql — next: 0002_auth_profile_trigger.sql
 -- ============================================================================
