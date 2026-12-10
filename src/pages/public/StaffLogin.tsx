@@ -110,11 +110,13 @@ export default function StaffLogin() {
         <Card>
           <p className="mb-4 flex items-start gap-2 rounded-xl bg-brand-light px-3.5 py-2.5 text-sm text-gray-700">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-deep" />
-            Staff accounts are created by an administrator. If you are a student, please use the{' '}
-            <Link to="/login" className="font-semibold text-brand-deep underline">
-              student sign-in
-            </Link>
-            .
+            <span>
+              Staff accounts are created by an administrator. If you are a student, please use the{' '}
+              <Link to="/login" className="font-semibold text-brand-deep underline">
+                student sign-in
+              </Link>
+              .
+            </span>
           </p>
           {alreadyStudent && (
             <p className="mb-4 flex items-start gap-2 rounded-xl bg-red-50 px-3.5 py-2.5 text-sm font-semibold text-error">

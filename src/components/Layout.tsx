@@ -53,13 +53,13 @@ export function PublicLayout() {
       <header className="sticky top-0 z-40 border-b border-orange-100 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Logo />
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
+          <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Main navigation">
             {PUBLIC_LINKS.map((l) => (
               <NavLink
                 key={l.to}
                 to={l.to}
                 className={({ isActive }) =>
-                  `rounded-full px-3 py-2 text-sm font-semibold transition ${
+                  `rounded-full px-2.5 py-2 text-sm font-semibold transition ${
                     isActive ? 'bg-brand text-white' : 'text-navy hover:bg-brand-light'
                   }`
                 }
@@ -97,12 +97,6 @@ export function PublicLayout() {
                   className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-navy hover:bg-brand-light"
                 >
                   Student Login
-                </Link>
-                <Link
-                  to="/staff-login"
-                  className="rounded-full border border-orange-200 px-4 py-2 text-sm font-semibold text-navy hover:bg-brand-light"
-                >
-                  Staff Login
                 </Link>
                 <Link
                   to="/register"
@@ -154,7 +148,7 @@ export function PublicLayout() {
         )}
       </header>
 
-      <main className="flex-1">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 sm:px-6">
         <Outlet />
       </main>
 
@@ -203,7 +197,7 @@ export function PublicLayout() {
             </ul>
           </div>
         </div>
-        <div className="border-t border-white/10 py-4 text-center text-xs text-orange-100/60">
+        <div className="border-t border-white/10 pb-20 pt-4 text-center text-xs text-orange-100/60">
           AdmitFlow · {UNIVERSITY.name}, {UNIVERSITY.city} · Admissions 2026–27 · Programme
           eligibility, fees and deadlines are administrator-configured and official only after
           verification by the university.
