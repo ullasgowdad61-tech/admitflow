@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ShieldAlert } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { BackendNotice, Card, Spinner } from './ui'
+import { BackendNotice, Button, Card, Spinner } from './ui'
 import type { Role } from '../lib/types'
 
 /**
@@ -19,8 +19,9 @@ export default function ProtectedRoute({
   roles: Role[]
   children: ReactNode
 }) {
-  const { user, role, loading, backendConfigured } = useAuth()
+  const { user, role, loading, backendConfigured, signOut } = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
 
   if (!backendConfigured) {
     return (
@@ -49,6 +50,24 @@ export default function ProtectedRoute({
                 page. If you believe this is a mistake, contact the admission office — access is
                 enforced by the database, not just by this page.
               </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    void navigate('/')
+                  }}
+                >
+                  Go to home
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    void signOut().then(() => navigate('/login'))
+                  }}
+                >
+                  Sign out
+                </Button>
+              </div>
             </div>
           </div>
         </Card>
