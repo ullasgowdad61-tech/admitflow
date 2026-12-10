@@ -116,7 +116,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await client.auth.resetPasswordForEmail(email, {
       redirectTo: 'https://admitflow-gamma.vercel.app/reset-password',
     })
-    return { error: error ? error.message : null }
+    if (error) {
+      const msg = error.message ?? ''
+      // Supabase's free plan allows only 2 emails per hour.
+      if (/email rate limit exceeded/i.test(msg)) {
+        return {
+          error:
+            'Too many emails were sent in the last hour. Please try again in a little while — the reset link will go through once the hourly limit clears.',
+        }
+      }
+      return { error: msg }
+    }
+    return { error: null }
   }, [])
 
   const signUp = useCallback(
