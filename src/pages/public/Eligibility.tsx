@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { Info, ShieldCheck } from 'lucide-react'
 import { PROGRAMMES } from '../../data/content'
 import { Button, Card, PageHeader } from '../../components/ui'
+import EligibilityChecker from '../../components/EligibilityChecker'
 
 export default function Eligibility() {
   return (
@@ -14,10 +15,12 @@ export default function Eligibility() {
       >
         <PageHeader
           title="Eligibility criteria"
-          subtitle="The minimum qualification for each programme, Admissions 2026–27. Check the row for the programme you want before you apply."
+          subtitle="Check whether you meet the published criteria for a programme before you apply — then see the minimum qualification for every programme, Admissions 2026–27."
           actions={<Button to="/programmes">Browse programmes</Button>}
         />
       </motion.div>
+
+      <EligibilityChecker context="public" />
 
       <section aria-label="Eligibility table">
         <Card className="overflow-x-auto p-0">
