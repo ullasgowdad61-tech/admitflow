@@ -184,6 +184,18 @@ export const FEE_TABLE: FeeRow[] = [
 export const SCHOLARSHIP_NOTE =
   'Government scholarships and institute merit scholarships (up to 50% tuition waiver for merit rank 1–10) are applied after seat confirmation.'
 
+/** Documents every applicant uploads (Step 4) — same list as the Process page. */
+export const DOCUMENTS_REQUIRED = [
+  'Photograph',
+  'Signature',
+  'Identity proof (Aadhaar / Passport)',
+  'Previous marks card',
+  'Transfer certificate',
+]
+
+export const DOCUMENTS_NOTE =
+  'Accepted files: JPG, PNG or PDF, up to 5 MB each.'
+
 export const BUS_FEES: BusFeeSlab[] = [
   { area: 'All parts of Bangalore', feePerYear: 28000 },
   { area: 'Yelahanka New Town, NES, CRPF & Chikjala', feePerYear: 17000 },
