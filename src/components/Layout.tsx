@@ -25,8 +25,8 @@ function Logo() {
         className="h-10 w-auto rounded-md bg-white object-contain px-1 py-0.5 ring-1 ring-orange-100"
       />
       <span className="leading-tight">
-        <span className="block text-lg font-extrabold tracking-tight text-navy">
-          Admit<span className="text-brand">Flow</span>
+        <span className="block text-sm font-bold text-navy">
+          {UNIVERSITY.name} · Admissions {new Date().getFullYear()}
         </span>
       </span>
     </Link>
