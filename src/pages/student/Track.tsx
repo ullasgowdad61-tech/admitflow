@@ -58,6 +58,8 @@ export default function TrackPage() {
   const [histories, setHistories] = useState<Record<string, StatusHistoryEntry[]>>({})
   const [loading, setLoading] = useState(true)
   const [backendError, setBackendError] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
   const [lookupNumber, setLookupNumber] = useState('')
   const [lookupResult, setLookupResult] = useState<LookupResult | null>(null)
@@ -66,51 +68,75 @@ export default function TrackPage() {
 
   useEffect(() => {
     let cancelled = false
+
+    setLoading(true)
+    setLoadError(null)
+    setBackendError(false)
+
     if (!user) {
       setLoading(false)
       return
     }
-    listMyApplications(user.id)
-      .then(async (list) => {
+
+    const loadApplications = async () => {
+      try {
+        const list = await listMyApplications(user.id)
         if (cancelled) return
-        // listMyApplications returns applications without documents; fetch the
-        // full record for submitted applications so rejected documents show.
+
+        // Fetch full records so rejected documents are visible in tracking.
         const withDocs = await Promise.all(
-          list.map(async (a) => {
-            if (a.status === 'draft') return a
+          list.map(async (application) => {
+            if (application.status === 'draft') return application
+
             try {
-              const full = await getApplication(a.id)
-              return { ...a, documents: full.documents }
+              const full = await getApplication(application.id)
+              return { ...application, documents: full.documents }
             } catch {
-              return a
+              return application
             }
           }),
         )
+
         if (cancelled) return
         setApps(withDocs)
+
         // History is stored in Supabase; local-only drafts have none.
         const entries = await Promise.all(
-          withDocs.map(async (a) => {
+          withDocs.map(async (application) => {
             try {
-              const h = await getApplicationHistory(a.id)
-              return [a.id, h] as const
+              const history = await getApplicationHistory(application.id)
+              return [application.id, history] as const
             } catch {
-              return [a.id, []] as const
+              return [application.id, []] as const
             }
           }),
         )
+
         if (!cancelled) setHistories(Object.fromEntries(entries))
-      })
-      .catch((e: unknown) => {
-        if (!cancelled && e instanceof BackendNotConfiguredError) setBackendError(true)
-      })
-      .finally(() => {
+      } catch (error: unknown) {
+        if (cancelled) return
+
+        if (error instanceof BackendNotConfiguredError) {
+          setBackendError(true)
+          setLoadError('The backend is not configured. Please try again later.')
+        } else {
+          setLoadError(
+            error instanceof Error
+              ? error.message
+              : 'Unable to load your applications. Please try again.',
+          )
+        }
+      } finally {
         if (!cancelled) setLoading(false)
-      })
+      }
+    }
+
+    void loadApplications()
+
     return () => {
       cancelled = true
     }
-  }, [user])
+  }, [user, reloadKey])
 
   const onLookup = async (e: FormEvent) => {
     e.preventDefault()
@@ -195,6 +221,19 @@ export default function TrackPage() {
       <h2 className="mb-3 text-lg font-bold text-navy">My Applications</h2>
       {loading ? (
         <Spinner />
+      ) : loadError ? (
+        <Card className="border border-red-200 bg-red-50">
+          <p role="alert" className="text-sm font-medium text-error">
+            {loadError}
+          </p>
+          <button
+            type="button"
+            onClick={() => setReloadKey((key) => key + 1)}
+            className="mt-3 rounded-lg bg-brand-deep px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+          >
+            Try again
+          </button>
+        </Card>
       ) : apps.length === 0 ? (
         <EmptyState
           title="No applications to track yet"
